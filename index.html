@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+        <head>
+                <meta charset="UTF-8" />
+                <meta
+                        name="viewport"
+                        content="width=device-width, initial-scale=1.0"
+                />
+                <title>Document</title>
+                <link rel="stylesheet" href="style.css" />
+                <link rel="preconnect" href="https://fonts.googleapis.com" />
+                <link
+                        rel="preconnect"
+                        href="https://fonts.gstatic.com"
+                        crossorigin
+                />
+                <link
+                        href="https://fonts.googleapis.com/css2?family=Bungee&family=Lato:ital,wght@0,100;0,300;0,400;0,700;0,900;1,100;1,300;1,400;1,700;1,900&family=Pliant:ital,wght@0,100..900;1,100..900&display=swap"
+                        rel="stylesheet"
+                />
+        </head>
+        <body>
+                <!-- navbar section first part of code -->
+                <div class="header">
+                        <div class="logoname">
+                                <p
+                                        style="
+                                                font-family:
+                                                        Georgia,
+                                                        &quot;Times New Roman&quot;,
+                                                        Times, serif;
+                                        "
+                                >
+                                        RoomMate Finder
+                                </p>
+                        </div>
+
+                        <div class="home">
+                                <a href="">Home</a>
+
+                                <a href="">Find Rooms</a>
+
+                                <a href="">Find Roommates</a>
+
+                                <a href="">My Profile</a>
+
+                                <a href="">Dashboard</a>
+                        </div>
+                </div>
+
+                <div class="body">
+                        <h1 class="font-bold">
+                                Find your prefect room - and the perfect
+                                roommate
+                        </h1>
+
+                        <p class="font">
+                                Search rooms by location, price, type &
+                                availability. Stay alone, or let our smart
+                                <br />
+                                matcher recommend compatible roommates for you.
+                        </p>
+
+                        <div class="prefere">
+                                <button class="pre">Stay Alone</button>
+
+                                <button class="pre">Find a Roommate</button>
+                        </div>
+
+                        <p
+                                style="
+                                        padding: 15px;
+                                        color: aliceblue;
+                                        margin: 10px;
+                                        text-align: center;
+                                "
+                        >
+                                Roommate mode on - create a profile and we'll
+                                recommend compatible people.
+                        </p>
+                </div>
+
+                <!-- search section second part  -->
+
+                <div class="search-container">
+                        <!-- Location -->
+                        <div class="filter-group">
+                                <label for="">LOCATION</label>
+                                <select name="" id="">
+                                        <option value="">All Locations</option>
+                                        <option value="">Kathmandu</option>
+                                        <option value="">Chitwan</option>
+                                        <option value="">Dharan</option>
+                                        <option value="">Pokhara</option>
+                                </select>
+                        </div>
+
+                        <!-- Min price -->
+                        <div class="filter-group">
+                                <label for="">MIN PRICE(RS.)</label>
+                                <input type="text" name="" id="" />
+                        </div>
+
+                        <!-- Max price -->
+                        <div class="filter-group">
+                                <label for="">MAX PRICE(RS.)</label>
+                                <input type="text" name="" id="" />
+                        </div>
+
+                        <!-- Available -->
+                        <div class="filter-group">
+                                <label for="">ROOM TYPE</label>
+                                <select name="" id="">
+                                        <option value="">All Types</option>
+                                        <option value="">Single Room</option>
+                                        <option value="">Double Room</option>
+                                        <option value="">Shared Room</option>
+                                        <option value="">2BHK Flat</option>
+                                </select>
+                        </div>
+
+                        <!-- Available -->
+                        <div class="filter-group">
+                                <label for="">AVAILABILITY</label>
+                                <select name="" id="">
+                                        <option value="">Any</option>
+                                        <option value="">Available Now</option>
+                                        <option value="">Available Soon</option>
+                                </select>
+                        </div>
+
+                        <!-- Search Button -->
+                        <button class="search-btn">Search</button>
+                </div>
+
+                <!-- third section of code -->
+    
+                <div class="roomContainer">
+                        <div class="room-card">
+                                <!-- image section -->
+                                <div class="room">
+                                        <div
+                                               class="room-head"
+                                        >
+                                                <div>
+                                                        <div class="available">
+                                                                . Available
+                                                        </div>
+                                                </div>
+                                                <div style="display: flex">
+                                                        <div class="roomtype">
+                                                                Double Room
+                                                        </div>
+
+                                                        <!-- fav button -->
+                                                        <div class="favbutton">
+                                                               
+                                                        </div>
+                                                </div>
+                                        </div>
+
+                                        <!-- room image -->
+                                        <div class="image" >
+                                                <img
+                                                        src="image1.jpg"
+                                                        alt=""
+                                                        width="100%"
+                                                        style="object-fit: cover;"
+                                                />
+                                        </div>
+                                </div>
+
+                                <div class="room-content">
+                                        <!-- room title -->
+                                        <h2>Double Room near Patan Hospital</h2>
+
+                                        <!-- room location -->
+                                        <p>Lagankhel, Lalitpur</p>
+
+                                        <!-- rent amount -->
+                                        <p>
+                                                Rs. 12,000
+                                                <span>/ month</span>
+                                        </p>
+
+                                        <!-- rating -->
+                                        <div class="rating">
+                                                <span class="stars"> </span>
+                                                <span>5.0 (1 review)</span>
+                                        </div>
+
+                                        <!-- features -->
+                                        <div class="features">
+                                                <span>WiFi</span>
+                                                <span>Water</span>
+                                                <span>Electricity</span>
+                                                <span>Parking</span>
+                                                <span>+1 more</span>
+                                                <span>Roommate Ok</span>
+                                        </div>
+
+                                        <!-- button -->
+                                        <div class="details-btn">
+                                                View Details
+                                        </div>
+                                        <div class="contact-btn">Contact</div>
+                                </div>
+                        </div>
+                </div>
+        </body>
+</html>

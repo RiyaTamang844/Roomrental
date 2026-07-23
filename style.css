@@ -1,0 +1,182 @@
+@import url("https://fonts.googleapis.com/css2?family=Bungee&family=Fjalla+One&family=Lato:ital,wght@0,100;0,300;0,400;0,700;0,900;1,100;1,300;1,400;1,700;1,900&family=Pliant:ital,wght@0,100..900;1,100..900&display=swap");
+
+* {
+        margin: 0;
+        padding: 0;
+}
+
+.header {
+        display: flex;
+        align-items: center;
+        background-color: rgba(243, 242, 242, 0.648);
+        height: 65px;
+        padding-inline: 20px;
+        justify-content: space-between;
+}
+
+.home {
+        display: flex;
+        gap: 15px;
+        font-family: Georgia, "Times New Roman", Times, serif;
+        text-wrap: nowrap;
+}
+
+a {
+        text-decoration: none;
+        color: black;
+}
+
+.body {
+        background-color: #4c4cd9;
+        height: 250px;
+        align-items: center;
+        padding-top: 60px;
+}
+
+.prefere {
+        display: flex;
+        box-sizing: 100%;
+        padding-left: 250px;
+        border-radius: 3px;
+        color: white;
+        box-shadow: 3px;
+}
+
+.pre {
+        border-radius: 15px;
+        height: 25px;
+        width: 125px;
+        margin-top: 25px;
+}
+
+.font-bold {
+        font-family: "lato", sans-serif;
+        font-weight: 900;
+        color: white;
+        text-align: center;
+}
+
+.font {
+        color: white;
+        font-weight: 300;
+        font-size: large;
+        padding-top: 2%;
+        text-align: center;
+}
+
+/* second section of the code */
+
+.search-container {
+        width: 96%;
+        max-width: 1350px;
+        margin: 57px;
+        background: white;
+        padding: 25px 23px 22px;
+        border-radius: 18px;
+        display: flex;
+        align-items: end;
+        gap: 15px;
+        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.12);
+}
+
+/* each filter */
+.filter-group {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+}
+
+/* label */
+.filter-group label {
+        font-size: 15px;
+        font-weight: bold;
+        color: #66758f;
+        letter-spacing: 0.3px;
+}
+
+/* input and selects */
+.filter-group input,
+.filter-group select {
+        width: 100px;
+        height: 54px;
+        padding: 0 16px;
+        border: 1px solid #dce2ec;
+        border-radius: 11px;
+        font-size: 17px;
+        background: white;
+        color: #222;
+        outline: none;
+}
+
+/* focus effect */
+.filter-group input:focus,
+.filter-group select:focus {
+        border-color: #5143e6;
+}
+
+/* Search Button */
+.search-btn {
+        height: 53px;
+        min-width: 140px;
+
+        border: none;
+        border-radius: 12px;
+
+        background: #5143e6;
+        color: white;
+
+        font-size: 17px;
+        font-weight: bold;
+
+        cursor: pointer;
+}
+
+/* Button hover */
+.search-btn:hover {
+        background: #4033d1;
+}
+
+
+/* third section of code */
+
+/* Image Section */
+
+.available {
+        top: 16px;
+        left: 15px;
+        background: #d9faee;
+        color: #08785f;
+        padding: 9px 15px;
+}
+
+.room {
+        /* height: 220px; */
+
+        position: relative;
+        display: flex;
+        justify-content: center;
+        flex-direction: column;
+        align-items: center;
+
+}
+
+.roomContainer {
+        padding: 32px;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 20px;
+}
+
+.room-card{
+        max-width: 400px;
+}
+
+.room-head {
+        display: flex;
+        justify-content: space-between;
+        width: 100%;
+        align-items: center;
+        position: absolute;
+        top: 0;
+}
