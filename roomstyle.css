@@ -1,0 +1,47 @@
+
+@import url("https://fonts.googleapis.com/css2?family=Bungee&family=Fjalla+One&family=Lato:ital,wght@0,100;0,300;0,400;0,700;0,900;1,100;1,300;1,400;1,700;1,900&family=Pliant:ital,wght@0,100..900;1,100..900&display=swap");
+
+* {
+        margin: 0;
+        padding: 0;
+}
+
+body{
+        background-color: #f8fafc;
+}
+
+.header {
+        display: flex;
+        align-items: center;
+        background-color: rgba(243, 242, 242, 0.648);
+        height: 65px;
+        padding-inline: 20px;
+        justify-content: space-between;
+}
+
+.home {
+        display: flex;
+        gap: 15px;
+        font-family: Georgia, "Times New Roman", Times, serif;
+        text-wrap: nowrap;
+}
+
+a {
+        text-decoration: none;
+        color: black;
+}
+
+.body {
+        background-color: #4c4cd9;
+        height: 250px;
+        align-items: center;
+        padding-top: 60px;
+}
+
+.hero-section{
+    height: 100px;
+    background-color: #4c4cd9;
+    color: aliceblue;
+    padding-left: 195px;
+    padding-top: 55px;
+}

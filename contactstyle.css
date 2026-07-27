@@ -1,0 +1,61 @@
+*{
+    margin: 0;
+    padding: 0;
+    padding-left: 10px;}
+
+/* contact-container */
+.contact-container{
+     background-color: white;
+      filter: drop-shadow(-1px 2px 6px #948f8f);
+    height: 450px;
+    width: 450px;
+    margin-left: 245px;
+    margin-top: 150px;
+    border-radius: 15px;
+    box-sizing: 100%;
+    justify-content: center;
+    
+   
+}
+
+
+/* heading */
+.nav{
+    display: flex;
+    justify-content: space-between;
+}
+
+/* landlord details */
+.landlord{
+    display: flex;
+    gap: 15px;
+    padding: 15px;
+}
+
+/* landlord name */
+.name{
+    border-radius: 15px ;
+    background-color: rgb(69, 69, 215);
+    color: aliceblue;
+}
+
+/* form css */
+ .field{
+    border-radius: 5px;
+    margin-top: 10px;
+    padding-right: 200px;
+    height: 25px;
+}
+
+/* search button */
+.search-btn{
+    padding-right: 295px;
+    border-radius: 5px;
+    height: 25px;
+    justify-content: center;
+    cursor: pointer;
+    background-color: #4f46e5;
+    color: aliceblue;
+    margin-left: 17px;
+    
+}

@@ -23,22 +23,15 @@
                 <!-- navbar section first part of code -->
                 <div class="header">
                         <div class="logoname">
-                                <p
-                                        style="
-                                                font-family:
-                                                        Georgia,
-                                                        &quot;Times New Roman&quot;,
-                                                        Times, serif;
-                                        "
-                                >
+                                <p style="font-family:Georgia,&quot;Times New Roman&quot;,Times, serif;">
                                         RoomMate Finder
                                 </p>
                         </div>
 
                         <div class="home">
-                                <a href="">Home</a>
+                                <a href="index.html">Home</a>
 
-                                <a href="">Find Rooms</a>
+                                <a href="room.html">Find Rooms</a>
 
                                 <a href="">Find Roommates</a>
 
@@ -61,6 +54,8 @@
                                 matcher recommend compatible roommates for you.
                         </p>
 
+
+                        <!-- option button to stay alone or need friend -->
                         <div class="prefere">
                                 <button class="pre">Stay Alone</button>
 
@@ -98,13 +93,13 @@
                         <!-- Min price -->
                         <div class="filter-group">
                                 <label for="">MIN PRICE(RS.)</label>
-                                <input type="text" name="" id="" />
+                                <input type="num" name="" id="" />
                         </div>
 
                         <!-- Max price -->
                         <div class="filter-group">
                                 <label for="">MAX PRICE(RS.)</label>
-                                <input type="text" name="" id="" />
+                                <input type="num" name="" id="" />
                         </div>
 
                         <!-- Available -->
@@ -133,20 +128,20 @@
                         <button class="search-btn">Search</button>
                 </div>
 
+
                 <!-- third section of code -->
     
                 <div class="roomContainer">
                         <div class="room-card">
                                 <!-- image section -->
                                 <div class="room">
-                                        <div
-                                               class="room-head"
-                                        >
+                                        <div class="room-head">
                                                 <div>
                                                         <div class="available">
-                                                                . Available
+                                                                Available
                                                         </div>
                                                 </div>
+
                                                 <div style="display: flex">
                                                         <div class="roomtype">
                                                                 Double Room
@@ -172,13 +167,13 @@
 
                                 <div class="room-content">
                                         <!-- room title -->
-                                        <h2>Double Room near Patan Hospital</h2>
+                                        <h2 style="margin-top: 15px;">Double Room near Patan Hospital</h2>
 
                                         <!-- room location -->
-                                        <p>Lagankhel, Lalitpur</p>
+                                        <p style="margin-top: 15px;">Lagankhel, Lalitpur</p>
 
                                         <!-- rent amount -->
-                                        <p>
+                                        <p class="price">
                                                 Rs. 12,000
                                                 <span>/ month</span>
                                         </p>
@@ -200,10 +195,366 @@
                                         </div>
 
                                         <!-- button -->
-                                        <div class="details-btn">
-                                                View Details
+                                         <div class="buttons">
+                                                 <a href="contact.html" class="details-btn" style="background-color: rgb(79, 79, 209); color: aliceblue;"> View Details </a> 
+                                                
+                                                 <a href="contact.html" class="view-btn"> Contact  </a> 
+                                         </div>
+                                </div>
+                        </div>
+
+                         <div class="room-card">
+                                <!-- image section -->
+                                <div class="room">
+                                        <div class="room-head">
+                                                <div>
+                                                        <div class="available">
+                                                                Available
+                                                        </div>
+                                                </div>
+
+                                                <div style="display: flex">
+                                                        <div class="roomtype">
+                                                                Studio Apartment
+                                                        </div>
+
+                                                        <!-- fav button -->
+                                                        <div class="favbutton">
+                                                               
+                                                        </div>
+                                                </div>
                                         </div>
-                                        <div class="contact-btn">Contact</div>
+
+                                        <!-- room image -->
+                                        <div class="image" >
+                                                <img
+                                                        src="image1.jpg"
+                                                        alt=""
+                                                        width="100%"
+                                                        style="object-fit: cover;"
+                                                />
+                                        </div>
+                                </div>
+
+                                <div class="room-content">
+                                        <!-- room title -->
+                                        <h2 style="margin-top: 15px;">Modern Studio in Jhamsikhel</h2>
+
+                                        <!-- room location -->
+                                        <p style="margin-top: 15px;">Jhamsikhel, Lalitpur</p>
+
+                                        <!-- rent amount -->
+                                        <p class="price">
+                                                Rs. 25,000
+                                                <span>/ month</span>
+                                        </p>
+
+                                        <!-- rating -->
+                                        <div class="rating">
+                                                <span class="stars"> </span>
+                                                <span>4.7 (3 review)</span>
+                                        </div>
+
+                                        <!-- features -->
+                                        <div class="features">
+                                                <span>WiFi</span>
+                                                <span>Water</span>
+                                                <span>Electricity</span>
+                                                <span>Parking</span>
+                                                <span>+1 more</span>
+                                                <span>Roommate Ok</span>
+                                        </div>
+
+                                        <!-- button -->
+                                         <div class="buttons">
+                                                 <a href="contact.html" class="details-btn" style="background-color: rgb(79, 79, 209); color: aliceblue;"> View Details </a> 
+                                                
+                                                 <a href="contact.html" class="view-btn"> Contact  </a> 
+                                         </div>
+                                </div>
+                        </div>
+
+                         <div class="room-card">
+                                <!-- image section -->
+                                <div class="room">
+                                        <div class="room-head">
+                                                <div>
+                                                        <div class="available">
+                                                                Available
+                                                        </div>
+                                                </div>
+
+                                                <div style="display: flex">
+                                                        <div class="roomtype">
+                                                               Single Room
+                                                        </div>
+
+                                                        <!-- fav button -->
+                                                        <div class="favbutton">
+                                                               
+                                                        </div>
+                                                </div>
+                                        </div>
+
+                                        <!-- room image -->
+                                        <div class="image" >
+                                                <img
+                                                        src="image1.jpg"
+                                                        alt=""
+                                                        width="100%"
+                                                        style="object-fit: cover;"
+                                                />
+                                        </div>
+                                </div>
+
+                                <div class="room-content">
+                                        <!-- room title -->
+                                        <h2 style="margin-top: 15px;">Sunny Single Room near Baneshwor</h2>
+
+                                        <!-- room location -->
+                                        <p style="margin-top: 15px;">New Baneshow, Kathmandu</p>
+
+                                        <!-- rent amount -->
+                                        <p class="price">
+                                                Rs. 8,000
+                                                <span>/ month</span>
+                                        </p>
+
+                                        <!-- rating -->
+                                        <div class="rating">
+                                                <span class="stars"> </span>
+                                                <span>4.5 (2 review)</span>
+                                        </div>
+
+                                        <!-- features -->
+                                        <div class="features">
+                                                <span>WiFi</span>
+                                                <span>Water</span>
+                                                <span>Electricity</span>
+                                                <span>Parking</span>
+                                                <span>+1 more</span>
+                                                <span>Roommate Ok</span>
+                                        </div>
+
+                                        <!-- button -->
+                                         <div class="buttons">
+                                                 <a href="contact.html" class="details-btn" style="background-color: rgb(79, 79, 209); color: aliceblue;"> View Details </a> 
+                                                
+                                                 <a href="contact.html" class="view-btn"> Contact  </a> 
+                                         </div>
+                                </div>
+                        </div>
+
+                         <div class="room-card">
+                                <!-- image section -->
+                                <div class="room">
+                                        <div class="room-head">
+                                                <div>
+                                                        <div class="available">
+                                                                Available
+                                                        </div>
+                                                </div>
+
+                                                <div style="display: flex">
+                                                        <div class="roomtype">
+                                                                2BHK Flat
+                                                        </div>
+
+                                                        <!-- fav button -->
+                                                        <div class="favbutton">
+                                                               
+                                                        </div>
+                                                </div>
+                                        </div>
+
+                                        <!-- room image -->
+                                        <div class="image" >
+                                                <img
+                                                        src="image1.jpg"
+                                                        alt=""
+                                                        width="100%"
+                                                        style="object-fit: cover;"
+                                                />
+                                        </div>
+                                </div>
+
+                                <div class="room-content">
+                                        <!-- room title -->
+                                        <h2 style="margin-top: 15px;">Premium 2BHK in Biratnagr</h2>
+
+                                        <!-- room location -->
+                                        <p style="margin-top: 15px;">Bargachhi, Biratnagar</p>
+
+                                        <!-- rent amount -->
+                                        <p class="price">
+                                                Rs. 14,000
+                                                <span>/ month</span>
+                                        </p>
+
+                                        <!-- rating -->
+                                        <div class="rating">
+                                                <span class="stars"> </span>
+                                                <span>4.4 (3 review)</span>
+                                        </div>
+
+                                        <!-- features -->
+                                        <div class="features">
+                                                <span>WiFi</span>
+                                                <span>Water</span>
+                                                <span>Electricity</span>
+                                                <span>Parking</span>
+                                                <span>+1 more</span>
+                                                <span>Roommate Ok</span>
+                                        </div>
+
+                                        <!-- button -->
+                                         <div class="buttons">
+                                                 <a href="contact.html" class="details-btn" style="background-color: rgb(79, 79, 209); color: aliceblue;"> View Details </a> 
+                                                
+                                                 <a href="contact.html" class="view-btn"> Contact  </a> 
+                                         </div>
+                                </div>
+                        </div>
+
+                         <div class="room-card">
+                                <!-- image section -->
+                                <div class="room">
+                                        <div class="room-head">
+                                                <div>
+                                                        <div class="available">
+                                                                Available
+                                                        </div>
+                                                </div>
+
+                                                <div style="display: flex">
+                                                        <div class="roomtype">
+                                                                Shared Room
+                                                        </div>
+
+                                                        <!-- fav button -->
+                                                        <div class="favbutton">
+                                                               
+                                                        </div>
+                                                </div>
+                                        </div>
+
+                                        <!-- room image -->
+                                        <div class="image" >
+                                                <img
+                                                        src="image1.jpg"
+                                                        alt=""
+                                                        width="100%"
+                                                        style="object-fit: cover;"
+                                                />
+                                        </div>
+                                </div>
+
+                                <div class="room-content">
+                                        <!-- room title -->
+                                        <h2 style="margin-top: 15px;">Shared Room for Working Women</h2>
+
+                                        <!-- room location -->
+                                        <p style="margin-top: 15px;">Sinamangal, Kathmandu</p>
+
+                                        <!-- rent amount -->
+                                        <p class="price">
+                                                Rs. 5,500
+                                                <span>/ month</span>
+                                        </p>
+
+                                        <!-- rating -->
+                                        <div class="rating">
+                                                <span class="stars"> </span>
+                                                <span>4.5 (2 review)</span>
+                                        </div>
+
+                                        <!-- features -->
+                                        <div class="features">
+                                                <span>WiFi</span>
+                                                <span>Water</span>
+                                                <span>Electricity</span>
+                                                <span>Parking</span>
+                                                <span>+1 more</span>
+                                                <span>Roommate Ok</span>
+                                        </div>
+
+                                        <!-- button -->
+                                         <div class="buttons">
+                                                 <a href="contact.html" class="details-btn" style="background-color: rgb(79, 79, 209); color: aliceblue;"> View Details </a> 
+                                                
+                                                 <a href="contact.html" class="view-btn"> Contact  </a> 
+                                         </div>
+                                </div>
+                        </div>
+
+                         <div class="room-card">
+                                <!-- image section -->
+                                <div class="room">
+                                        <div class="room-head">
+                                                <div>
+                                                        <div class="available">
+                                                                Available
+                                                        </div>
+                                                </div>
+
+                                                <div style="display: flex">
+                                                        <div class="roomtype">
+                                                                2BHK Flat
+                                                        </div>
+
+                                                        <!-- fav button -->
+                                                        <div class="favbutton">
+                                                               
+                                                        </div>
+                                                </div>
+                                        </div>
+
+                                        <!-- room image -->
+                                        <div class="image" >
+                                                <img
+                                                        src="image1.jpg"
+                                                        alt=""
+                                                        width="100%"
+                                                        style="object-fit: cover;"
+                                                />
+                                        </div>
+                                </div>
+
+                                <div class="room-content">
+                                        <!-- room title -->
+                                        <h2 style="margin-top: 15px;">Spacious 2BHK for Family/Sharing</h2>
+
+                                        <!-- room location -->
+                                        <p style="margin-top: 15px;">Suryabinayak, Bhaktapur</p>
+
+                                        <!-- rent amount -->
+                                        <p class="price">
+                                                Rs. 18,000
+                                                <span>/ month</span>
+                                        </p>
+
+                                        <!-- rating -->
+                                        <div class="rating">
+                                                <span class="stars"> </span>
+                                                <span>4.0 (1 review)</span>
+                                        </div>
+
+                                        <!-- features -->
+                                        <div class="features">
+                                                <span>WiFi</span>
+                                                <span>Water</span>
+                                                <span>Electricity</span>
+                                                <span>Parking</span>
+                                                <span>+1 more</span>
+                                                <span>Roommate Ok</span>
+                                        </div>
+
+                                        <!-- button -->
+                                         <div class="buttons">
+                                                 <a href="contact.html" class="details-btn" style="background-color: rgb(79, 79, 209); color: aliceblue;"> View Details </a> 
+                                                
+                                                 <a href="contact.html" class="view-btn"> Contact  </a> 
+                                         </div>
                                 </div>
                         </div>
                 </div>
