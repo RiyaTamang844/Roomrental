@@ -38,10 +38,161 @@ a {
         padding-top: 60px;
 }
 
+/* filters-container */
+.filters-container{
+     background-color: white;
+      filter: drop-shadow(-1px 2px 6px #948f8f);
+    height: 535px;
+    width: 250px;
+    border-radius: 15px;
+    box-sizing: 100%;
+    padding: 15px;
+}
+
+
 .hero-section{
     height: 100px;
     background-color: #4c4cd9;
     color: aliceblue;
     padding-left: 195px;
     padding-top: 55px;
+}
+
+/* price range */
+.price-range {
+    display: flex;          /* Places children in one row */
+    align-items: center;    /* Vertically centers everything */              /* Space between items */
+    width: 55%;
+}
+
+.price-input {
+    flex: 1;                /* Both inputs take equal width */
+}
+
+.price-input input {
+    width: 55%;
+    height: 46px;
+    padding: 0 15px;
+    border: 1px solid #d9dee8;
+    border-radius: 10px;
+    font-size: 18px;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.separator {
+    font-size: 24px;
+    font-weight: bold;
+    color: #555;
+}
+
+
+
+/* second part of the code */
+/* heading section */
+.head{
+        display: flex;
+        height: 45px;
+      justify-content: space-between;
+}
+
+
+/* Image Section */
+
+.available {
+        background: #d9faee;
+        color: #08785f;
+        padding: 4px 9px;
+        border-radius: 45px;
+        margin-top: 10px;
+}
+
+/* roomtype */
+.roomtype{
+         background: #364540;
+        color: white;
+        padding: 4px 9px ;
+        border-radius: 45px;
+         margin-top: 10px;
+}
+
+/* Price */
+.price {
+    color: #5042e8;
+    font-size: 24px;
+    font-weight: bold;
+    margin-top: 15px;
+}
+
+/* rating */
+.rating{
+        margin-top: 15px;
+}
+
+
+.room {
+        position: relative;
+        display: flex;
+        justify-content: center;
+        flex-direction: column;
+        align-items: center;
+}
+/* main div */
+.roomContainer {
+        /* padding: 32px; */
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 20px;
+}
+
+.room-content{
+        padding:20px;
+}
+
+/* index */
+.room-card{
+        max-width: 400px;
+        border-radius: 15px ;
+        overflow: hidden;
+        background-color: white;
+        filter: drop-shadow(-1px 2px 6px #948f8f);
+
+}
+
+/* room head */
+.room-head {
+        display: flex;
+        justify-content: space-between;
+        width: 90%;
+        align-items: center;
+        position: absolute;
+        top: 0;
+        /* padding: 19px; */
+}
+
+/* features */
+.features{
+       display: flex;
+       flex-wrap: wrap;
+       gap: 10px;
+       margin-top: 12px;
+}
+
+/* button */
+.buttons{
+        display: flex;
+        gap: 15px;
+        width: 100%;
+        margin-top: 15px;
+        
+}
+
+/* common button style */
+.buttons button {
+        flex: 1;
+        height: 45px;
+        border-radius: 12px;
+        font-size: 16px;
+        font-weight: bold;
+        cursor: pointer;
 }
