@@ -1,558 +1,324 @@
+<?php
+include_once 'conn.php';
+include_once 'authGuard.php';
+
+$message = "";
+$messageType = "";
+
+$roomId = isset($_GET['room_id']) ? (int)$_GET['room_id'] : 0;
+if (isset($_POST['load_room_id']) && !empty($_POST['search_room_id'])) {
+    $roomId = (int)$_POST['search_room_id'];
+}
+
+// Handle Update POST Submission
+if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['submit_update_room'])) {
+    $roomId = (int)$_POST['RoomID'];
+    $title = mysqli_real_escape_string($conn, trim($_POST['Title'] ?? ''));
+    $localarea = mysqli_real_escape_string($conn, trim($_POST['Localarea'] ?? ''));
+    $district = mysqli_real_escape_string($conn, trim($_POST['District'] ?? ''));
+    $rent = (int)($_POST['Rent'] ?? 0);
+    $roomType = mysqli_real_escape_string($conn, trim($_POST['RoomType'] ?? ''));
+    $available = mysqli_real_escape_string($conn, trim($_POST['Available'] ?? 'yes'));
+    $description = mysqli_real_escape_string($conn, trim($_POST['Description'] ?? ''));
+    $size = (int)($_POST['Size'] ?? 400);
+    $floor = (int)($_POST['Floor'] ?? 1);
+    $securityDeposit = (int)($_POST['Securitydeposit'] ?? ($rent * 2));
+
+    // Facilities
+    $facilities = [];
+    if (isset($_POST['Facilities']) && is_array($_POST['Facilities'])) {
+        foreach ($_POST['Facilities'] as $f) {
+            $facilities[] = mysqli_real_escape_string($conn, trim($f));
+        }
+    }
+    $facilitiesStr = implode(', ', $facilities);
+
+    $sqlUpdate = "UPDATE roomdetails SET 
+                    Title = '$title',
+                    Localarea = '$localarea',
+                    District = '$district',
+                    Rent = '$rent',
+                    RoomType = '$roomType',
+                    Available = '$available',
+                    Description = '$description',
+                    Size = '$size',
+                    Floor = '$floor',
+                    Securitydeposit = '$securityDeposit',
+                    Facilities = '$facilitiesStr'
+                  WHERE RoomID = $roomId";
+
+    if (mysqli_query($conn, $sqlUpdate)) {
+        // Image Update logic
+        if (isset($_FILES['Image']) && $_FILES['Image']['error'] === UPLOAD_ERR_OK) {
+            $fileTmpPath = $_FILES['Image']['tmp_name'];
+            $fileName = $_FILES['Image']['name'];
+            $fileExtension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+
+            $allowedExtensions = ['jpg', 'jpeg', 'png', 'webp'];
+            if (in_array($fileExtension, $allowedExtensions)) {
+                $newFileName = 'room_' . $roomId . '_' . time() . '.' . $fileExtension;
+                $uploadFileDir = 'uploads/';
+                $dest_path = $uploadFileDir . $newFileName;
+
+                if (move_uploaded_file($fileTmpPath, $dest_path)) {
+                    $newImgUrl = BASEURL . $dest_path;
+                    // Delete existing images & replace
+                    mysqli_query($conn, "DELETE FROM image WHERE RoomID = $roomId");
+                    mysqli_query($conn, "INSERT INTO image (RoomID, Imageurl) VALUES ('$roomId', '$newImgUrl')");
+                }
+            }
+        } elseif (!empty($_POST['Imageurl'])) {
+            $newImgUrl = mysqli_real_escape_string($conn, trim($_POST['Imageurl']));
+            mysqli_query($conn, "DELETE FROM image WHERE RoomID = $roomId");
+            mysqli_query($conn, "INSERT INTO image (RoomID, Imageurl) VALUES ('$roomId', '$newImgUrl')");
+        }
+
+        $message = "Room details updated successfully!";
+        $messageType = "success";
+    } else {
+        $message = "Failed to update room: " . mysqli_error($conn);
+        $messageType = "error";
+    }
+}
+
+// Fetch current room info if roomId is selected
+$roomData = null;
+$currentImage = "";
+if ($roomId > 0) {
+    $res = mysqli_query($conn, "SELECT r.*, (SELECT Imageurl FROM image WHERE RoomID = r.RoomID LIMIT 1) AS Imageurl FROM roomdetails r WHERE r.RoomID = $roomId");
+    if ($res && mysqli_num_rows($res) > 0) {
+        $roomData = mysqli_fetch_assoc($res);
+        $currentImage = $roomData['Imageurl'] ?? '';
+    } else {
+        $message = "Room ID #$roomId not found!";
+        $messageType = "error";
+        $roomId = 0;
+    }
+}
+
+// Fetch all rooms list for selector
+$allRoomsRes = mysqli_query($conn, "SELECT RoomID, Title FROM roomdetails ORDER BY RoomID DESC");
+?>
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
-
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Update Room | RoomMate Finder</title>
 
-    <link rel="stylesheet" href="update-room.css">
-
     <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
 
-    <link rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossorigin>
-
-    <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;500;600;700;800;900&display=swap"
-          rel="stylesheet">
-
-          <link rel="stylesheet" href="update.css">
-
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="update.css">
 </head>
-
 
 <body>
 
-
 <!-- ================= NAVBAR ================= -->
-
-<header class="header">
-
-    <div class="logo">
-
-        <span class="logo-icon">⌂</span>
-
-        <span class="logo-room">RoomMate</span>
-
-        <span class="logo-finder">Finder</span>
-
-    </div>
-
-
-    <nav class="navigation">
-
-        <a href="index.php">
-            Home
+<header class="navbar">
+    <div class="nav-container">
+        <a href="index.php" class="logo">
+            <span class="logo-icon">⌂</span>
+            <span class="logo-room">RoomMate</span>
+            <span class="logo-finder">Finder</span>
         </a>
 
-        <a href="room.php">
-            Find Rooms
-        </a>
-
-        <a href="#">
-            Find Roommates
-        </a>
-
-        <a href="#">
-            My Profile
-        </a>
-
-        <a href="addroom.php">Add Room</a>
-        
-        <a href="updateroom.php">Update Room</a>
-        
-        <a href="deleteroom.php">Delete Room</a>
-
-        <a href="#" class="active">Dashboard</a>
-
+        <nav class="nav-links">
+            <a href="index.php">Home</a>
+            <a href="room.php">Find Rooms</a>
+            <a href="addroom.php">Add Room</a>
+            <a href="update.php" class="active">Manage Rooms</a>
+            <?php if (isset($_SESSION['isLogged_in']) && $_SESSION['isLogged_in'] === true): ?>
+                <span class="user-greeting">Hi, <?php echo htmlspecialchars($_SESSION['user_name'] ?? 'User'); ?></span>
+                <a href="logout.php" class="nav-btn-outline">Logout</a>
+            <?php else: ?>
+                <a href="login.php" class="nav-btn-outline">Login</a>
+                <a href="signup.php" class="nav-btn-primary">Sign Up</a>
+            <?php endif; ?>
         </nav>
-
+    </div>
 </header>
 
-
-
 <!-- ================= PAGE ================= -->
-
 <main class="page">
-
-
     <div class="page-heading">
-
         <div>
-
-            <h1>
-                Update Room
-            </h1>
-
-            <p>
-                Edit the details of your room listing.
-            </p>
-
+            <h1>Update Room Listing</h1>
+            <p>Select a room to edit its details, pricing, availability, or photos.</p>
         </div>
-
-
-        <a href="dashboard.php"
-           class="back-btn">
-
-            ← Back to Dashboard
-
-        </a>
-
+        <a href="delete.php" class="delete-link-btn">🗑 Delete Room Listing</a>
     </div>
 
+    <?php if (!empty($message)): ?>
+        <div class="alert-box <?php echo $messageType; ?>">
+            <?php echo htmlspecialchars($message); ?>
+        </div>
+    <?php endif; ?>
 
-
-    <!-- ================= ROOM ID ================= -->
-
+    <!-- ================= ROOM ID SELECTOR ================= -->
     <section class="room-select">
-
-        <div class="select-icon">
-            🔑
-        </div>
-
-
+        <div class="select-icon">🔑</div>
         <div class="select-content">
-
-            <label for="roomID">
-                Room ID
-            </label>
-
-            <div class="room-search">
-
-                <input
-                    type="number"
-                    id="roomID"
-                    placeholder="Enter Room ID"
-                    value="1">
-
-                <button type="button">
-                    Load Room
-                </button>
-
-            </div>
-
+            <label for="search_room_id">Select Room to Edit</label>
+            <form action="update.php" method="POST" class="room-search">
+                <select name="search_room_id" id="search_room_id" style="padding: 10px; border-radius: 8px; border: 1px solid #ccc; flex: 1;">
+                    <option value="">-- Choose a Room --</option>
+                    <?php if ($allRoomsRes): ?>
+                        <?php while ($r = mysqli_fetch_assoc($allRoomsRes)): ?>
+                            <option value="<?php echo $r['RoomID']; ?>" <?php echo $roomId == $r['RoomID'] ? 'selected' : ''; ?>>
+                                ID #<?php echo $r['RoomID']; ?> - <?php echo htmlspecialchars($r['Title']); ?>
+                            </option>
+                        <?php endwhile; ?>
+                    <?php endif; ?>
+                </select>
+                <button type="submit" name="load_room_id" class="load-btn">Load Room</button>
+            </form>
         </div>
-
     </section>
-
-
 
     <!-- ================= UPDATE FORM ================= -->
-
-    <section class="form-card">
-
-
-        <div class="form-title">
-
-            <div class="title-icon">
-                ✏️
+    <?php if ($roomData): ?>
+        <?php 
+            $currentFacilities = array_filter(array_map('trim', explode(',', $roomData['Facilities'] ?? '')));
+        ?>
+        <section class="form-card">
+            <div class="form-title">
+                <div class="title-icon">✏️</div>
+                <div>
+                    <h2>Edit Room #<?php echo $roomData['RoomID']; ?></h2>
+                    <p>Modify the information below and click Update.</p>
+                </div>
             </div>
 
-            <div>
+            <form action="update.php?room_id=<?php echo $roomData['RoomID']; ?>" method="POST" enctype="multipart/form-data">
+                <input type="hidden" name="RoomID" value="<?php echo $roomData['RoomID']; ?>">
 
-                <h2>
-                    Room Information
-                </h2>
-
-                <p>
-                    Update the information below.
-                </p>
-
-            </div>
-
-        </div>
-
-
-
-        <form action="#" method="post">
-
-
-            <!-- Hidden ID -->
-
-            <input
-                type="hidden"
-                name="RoomID"
-                value="1">
-
-
-
-            <!-- Title -->
-
-            <div class="form-group full">
-
-                <label for="title">
-                    Room Title
-                </label>
-
-                <input
-                    type="text"
-                    id="title"
-                    name="Title"
-                    value="Comfortable Double Room near Patan"
-                    required>
-
-            </div>
-
-
-
-            <!-- Location -->
-
-            <div class="form-row">
-
-
-                <div class="form-group">
-
-                    <label for="localarea">
-                        Local Area
-                    </label>
-
-                    <input
-                        type="text"
-                        id="localarea"
-                        name="Localarea"
-                        value="Lagankhel"
-                        required>
-
+                <!-- Title -->
+                <div class="form-group full">
+                    <label for="title">Room Title</label>
+                    <input type="text" id="title" name="Title" value="<?php echo htmlspecialchars($roomData['Title']); ?>" required>
                 </div>
 
-
-
-                <div class="form-group">
-
-                    <label for="district">
-                        District
-                    </label>
-
-                    <select
-                        id="district"
-                        name="District">
-
-                        <option>
-                            Kathmandu
-                        </option>
-
-                        <option selected>
-                            Lalitpur
-                        </option>
-
-                        <option>
-                            Bhaktapur
-                        </option>
-
-                        <option>
-                            Pokhara
-                        </option>
-
-                        <option>
-                            Chitwan
-                        </option>
-
-                        <option>
-                            Dharan
-                        </option>
-
-                        <option>
-                            Butwal
-                        </option>
-
-                        <option>
-                            Biratnagar
-                        </option>
-
-                    </select>
-
-                </div>
-
-            </div>
-
-
-
-            <!-- Rent + Type -->
-
-            <div class="form-row">
-
-
-                <div class="form-group">
-
-                    <label for="rent">
-                        Monthly Rent (Rs.)
-                    </label>
-
-                    <input
-                        type="number"
-                        id="rent"
-                        name="Rent"
-                        value="15000"
-                        required>
-
-                </div>
-
-
-
-                <div class="form-group">
-
-                    <label for="roomtype">
-                        Room Type
-                    </label>
-
-                    <select
-                        id="roomtype"
-                        name="RoomType">
-
-                        <option>
-                            Single Room
-                        </option>
-
-                        <option selected>
-                            Double Room
-                        </option>
-
-                        <option>
-                            Shared Room
-                        </option>
-
-                        <option>
-                            1BHK Flat
-                        </option>
-
-                        <option>
-                            2BHK Flat
-                        </option>
-
-                        <option>
-                            Studio Apartment
-                        </option>
-
-                    </select>
-
-                </div>
-
-            </div>
-
-
-
-            <!-- Availability -->
-
-            <div class="form-group full">
-
-                <label for="available">
-                    Availability
-                </label>
-
-                <select
-                    id="available"
-                    name="Available">
-
-                    <option selected value="yes">
-                        Available
-                    </option>
-
-                    <option value="no">
-                        Not Available
-                    </option>
-
-                </select>
-
-            </div>
-
-
-
-            <!-- Facilities -->
-
-            <div class="form-group full">
-
-                <label>
-                    Facilities
-                </label>
-
-
-                <div class="facility-box">
-
-
-                    <label class="check">
-
-                        <input
-                            type="checkbox"
-                            checked
-                            name="Facilities[]"
-                            value="WiFi">
-
-                        <span>
-                            WiFi
-                        </span>
-
-                    </label>
-
-
-
-                    <label class="check">
-
-                        <input
-                            type="checkbox"
-                            checked
-                            name="Facilities[]"
-                            value="24/7 Water">
-
-                        <span>
-                            24/7 Water
-                        </span>
-
-                    </label>
-
-
-
-                    <label class="check">
-
-                        <input
-                            type="checkbox"
-                            name="Facilities[]"
-                            value="Electricity">
-
-                        <span>
-                            Electricity
-                        </span>
-
-                    </label>
-
-
-
-                    <label class="check">
-
-                        <input
-                            type="checkbox"
-                            checked
-                            name="Facilities[]"
-                            value="Parking">
-
-                        <span>
-                            Parking
-                        </span>
-
-                    </label>
-
-
-
-                    <label class="check">
-
-                        <input
-                            type="checkbox"
-                            name="Facilities[]"
-                            value="Kitchen">
-
-                        <span>
-                            Kitchen
-                        </span>
-
-                    </label>
-
-
-
-                    <label class="check">
-
-                        <input
-                            type="checkbox"
-                            checked
-                            name="Facilities[]"
-                            value="Attached Bathroom">
-
-                        <span>
-                            Attached Bathroom
-                        </span>
-
-                    </label>
-
-                </div>
-
-            </div>
-
-
-
-            <!-- Current Image -->
-
-            <div class="form-group full">
-
-                <label>
-                    Current Room Image
-                </label>
-
-                <div class="current-image">
-
-                    <div class="image-placeholder">
-                        🏠
+                <!-- Location -->
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="localarea">Local Area</label>
+                        <input type="text" id="localarea" name="Localarea" value="<?php echo htmlspecialchars($roomData['Localarea']); ?>" required>
                     </div>
 
-                    <div>
-
-                        <strong>
-                            Current Room Image
-                        </strong>
-
-                        <p>
-                            You can replace this image if required.
-                        </p>
-
+                    <div class="form-group">
+                        <label for="district">District</label>
+                        <select id="district" name="District" required>
+                            <?php 
+                                $districts = ["Kathmandu", "Lalitpur", "Bhaktapur", "Pokhara", "Chitwan", "Dharan", "Butwal", "Biratnagar"];
+                                foreach ($districts as $d):
+                            ?>
+                                <option value="<?php echo $d; ?>" <?php echo $roomData['District'] === $d ? 'selected' : ''; ?>>
+                                    <?php echo $d; ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
                     </div>
-
                 </div>
 
-            </div>
+                <!-- Rent + Type -->
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="rent">Monthly Rent (Rs.)</label>
+                        <input type="number" id="rent" name="Rent" value="<?php echo (int)$roomData['Rent']; ?>" required>
+                    </div>
 
+                    <div class="form-group">
+                        <label for="roomtype">Room Type</label>
+                        <select id="roomtype" name="RoomType" required>
+                            <?php 
+                                $types = ["Single Room", "Double Room", "Shared Room", "1BHK Flat", "2BHK Flat", "3BHK Flat", "Studio Apartment"];
+                                foreach ($types as $t):
+                            ?>
+                                <option value="<?php echo $t; ?>" <?php echo $roomData['RoomType'] === $t ? 'selected' : ''; ?>>
+                                    <?php echo $t; ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                </div>
 
+                <!-- Specs -->
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="size">Size (sq ft)</label>
+                        <input type="number" id="size" name="Size" value="<?php echo (int)$roomData['Size']; ?>">
+                    </div>
+                    <div class="form-group">
+                        <label for="floor">Floor Level</label>
+                        <input type="number" id="floor" name="Floor" value="<?php echo (int)$roomData['Floor']; ?>">
+                    </div>
+                </div>
 
-            <!-- New Image -->
+                <!-- Availability & Deposit -->
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="available">Availability</label>
+                        <select id="available" name="Available">
+                            <option value="yes" <?php echo strtolower($roomData['Available']) === 'yes' ? 'selected' : ''; ?>>Available</option>
+                            <option value="no" <?php echo strtolower($roomData['Available']) === 'no' ? 'selected' : ''; ?>>Not Available / Occupied</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="deposit">Security Deposit (Rs.)</label>
+                        <input type="number" id="deposit" name="Securitydeposit" value="<?php echo (int)$roomData['Securitydeposit']; ?>">
+                    </div>
+                </div>
 
-            <div class="form-group full">
+                <!-- Description -->
+                <div class="form-group full">
+                    <label for="description">Detailed Description</label>
+                    <textarea id="description" name="Description" rows="4"><?php echo htmlspecialchars($roomData['Description']); ?></textarea>
+                </div>
 
-                <label for="image">
-                    Replace Image
-                </label>
+                <!-- Facilities -->
+                <div class="form-group full">
+                    <label>Facilities</label>
+                    <div class="facility-box">
+                        <?php 
+                            $facList = ["WiFi", "24/7 Water", "Electricity", "Parking", "Kitchen", "Attached Bathroom"];
+                            foreach ($facList as $fac):
+                                $checked = in_array($fac, $currentFacilities) ? 'checked' : '';
+                        ?>
+                            <label class="check">
+                                <input type="checkbox" name="Facilities[]" value="<?php echo $fac; ?>" <?php echo $checked; ?>>
+                                <span><?php echo $fac; ?></span>
+                            </label>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
 
-                <input
-                    class="file-input"
-                    type="file"
-                    id="image"
-                    name="Image"
-                    accept="image/png,image/jpeg">
+                <!-- Current & New Image -->
+                <div class="form-group full">
+                    <label>Current Image Preview</label>
+                    <?php if (!empty($currentImage)): ?>
+                        <div style="margin-bottom: 10px;">
+                            <img src="<?php echo htmlspecialchars($currentImage); ?>" alt="Current Image" style="max-width: 200px; height: 120px; object-fit: cover; border-radius: 8px; border: 1px solid #ddd;" />
+                        </div>
+                    <?php endif; ?>
 
-            </div>
+                    <label for="image">Replace Room Image File</label>
+                    <input type="file" id="image" name="Image" accept="image/png,image/jpeg,image/webp" style="margin-bottom: 10px;">
+                    <p style="font-size: 13px; color: #666; margin-bottom: 5px;">Or enter new Image URL:</p>
+                    <input type="url" name="Imageurl" placeholder="https://example.com/new-image.jpg" value="<?php echo htmlspecialchars($currentImage); ?>">
+                </div>
 
-
-
-            <!-- Buttons -->
-
-            <div class="form-buttons">
-
-                <button
-                    type="reset"
-                    class="cancel-btn">
-
-                    Cancel
-
-                </button>
-
-
-                <button
-                    type="submit"
-                    class="update-btn">
-
-                    ✓ Update Room
-
-                </button>
-
-            </div>
-
-
-        </form>
-
-    </section>
-
+                <!-- Buttons -->
+                <div class="form-buttons">
+                    <a href="view.php?room_id=<?php echo $roomData['RoomID']; ?>" class="cancel-btn">View Room</a>
+                    <button type="submit" name="submit_update_room" class="update-btn">✓ Update Room Details</button>
+                </div>
+            </form>
+        </section>
+    <?php endif; ?>
 </main>
-
-
 </body>
 </html>

@@ -1,200 +1,290 @@
-*{
+* {
     padding: 0;
     margin: 0;
     box-sizing: border-box;
 }
 
-body{
-    background-color: #eef3f8;
-    font-family: Arial, sans-serif;
-    padding: 25px 20px;
+body {
+    background-color: #f8fafc;
+    font-family: 'Plus Jakarta Sans', 'Lato', sans-serif;
+    color: #1e293b;
 }
 
-.description-container{
-width: 100%;
-min-height: 200px;
-background-color: #ffffff;
-border: 1px solid #d3dbe4;
-border-radius: 20px;
-padding: 34px 30px;
-position: relative;
-box-shadow: 0 5px 15px rgba(0, 0, 0, 0.12);   
+.view-page-container {
+    max-width: 1200px;
+    margin: 30px auto 60px;
+    padding: 0 20px;
 }
 
+.back-link {
+    display: inline-block;
+    color: #4f46e5;
+    text-decoration: none;
+    font-weight: 700;
+    margin-bottom: 20px;
+    transition: transform 0.2s;
+}
 
-.image{
-    font-size: 30px;
-    color: #293b50;
-    margin-bottom: 12px;
-    height: 270px;
+.back-link:hover {
+    transform: translateX(-4px);
+}
+
+.view-grid {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 30px;
+    align-items: start;
+}
+
+.gallery-wrapper {
+    background: white;
+    border-radius: 20px;
+    padding: 16px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04);
+    margin-bottom: 24px;
+}
+
+.main-image-box {
+    position: relative;
+    width: 100%;
+    height: 420px;
+    border-radius: 16px;
     overflow: hidden;
+    background: #f1f5f9;
 }
 
-/* room title */
-.title{
-    font-size: 30px;
-    color: #293b50;
-    margin-bottom: 12px;
+.main-image-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.thumbnail-strip {
+    display: flex;
+    gap: 12px;
+    margin-top: 14px;
+    overflow-x: auto;
+}
+
+.thumb-img {
+    width: 90px;
+    height: 65px;
+    object-fit: cover;
+    border-radius: 10px;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: opacity 0.2s, border-color 0.2s;
+}
+
+.thumb-img:hover, .thumb-img.active {
+    border-color: #4f46e5;
+    opacity: 0.9;
+}
+
+.detail-card {
+    background: white;
+    border-radius: 20px;
+    padding: 30px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04);
+}
+
+.title-header h2 {
+    font-size: 28px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 8px;
+}
+
+.location-text {
+    font-size: 16px;
+    color: #64748b;
     font-weight: 600;
 }
 
-/* room location */
-.location{
-    color: #637287;
-    font-size: 18px;
-    margin-bottom: 15px;
+.landmark-text {
+    font-size: 14px;
+    color: #475569;
+    margin-top: 4px;
 }
 
-/* room description */
-.description {
-    color: #3e4f62;
-    font-size: 16px;
-    line-height: 1.5;
-    letter-spacing: 0.3px;
-}
-
-
-/* facilities section */
-.facility-container{
-margin-top: 15px;
-/* width: 50%; */
-min-height: 200px;
-background-color: #ffffff;
-border: 1px solid #d3dbe4;
-border-radius: 20px;
-padding: 34px 30px;
-position: relative;
-box-shadow: 0 5px 15px rgba(0, 0, 0, 0.12);   
-}
-
-/* facility available section */
-.faclity-available{
-        background-color: #ffffff;
-        border-radius: 20px;
-        padding: 32px;
-        display: grid;
-        grid-template-columns: repeat(3,minmax(0,1fr));
-        gap: 10px;
-}
-
-/*grid containing all facility */
-.facilities-grid {
-display: grid;
-grid-template-columns: repeat(3, 1fr);
-gap: 15px;
-}
-
-/* Individual facility box */
-.facility {
-background-color: #e8edf3;
-min-height: 53px;
-border-radius: 14px;
-padding: 15px 20px;
-display: flex;
-align-items: center;
-gap: 12px;
-color: #35465a;
-font-size: 18px;
-text-wrap: nowrap;
-transition: 0.3s;
-}
-
-
-/* Hover effect */
-.facility:hover {
-    background-color: #dce4ed;
-    transform: translateY(-2px);
-}
-
-/* landlord section */
-.landlord-container{
-margin-top: 15px;
-/* width: 50%; */
-min-height: 200px;
-background-color: #ffffff;
-border: 1px solid #d3dbe4;
-border-radius: 20px;
-padding: 34px 30px;
-position: relative;
-box-shadow: 0 5px 15px rgba(0, 0, 0, 0.12); 
-}
-
-
-.details{
-    display: flex;
-    gap: 85px;
-    margin-top: 35px;
-}
-.aiphabets{
-    margin-top: 10px;
-    background-color: #4b4bb8;
-    border-radius: 50%;
-    height: 75px;
-    width: 75px;
-    color: white;
-    font-size: 28px;
-    font-weight: bold;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
-.search-btn{
-    height: max-content;
-    background-color: #4b4bb8;
-    color:white ;
-}
-
-/* review and rating */
-.review-group{
-margin-top: 15px;
-/* width: 50%; */
-background-color: #ffffff;
-border: 1px solid #d3dbe4;
-border-radius: 20px;
-padding: 34px 30px;
-position: relative;
-box-shadow: 0 5px 15px rgba(0, 0, 0, 0.12); 
-}
-
-.btn{
+.section-block {
     margin-top: 28px;
-    width: 150px;
-    height: max-content;
-    background-color: #d3dbe4;
-    color:black;
-    cursor: pointer;
+    padding-top: 24px;
+    border-top: 1px solid #f1f5f9;
 }
 
-/* room-details */
-.room-details{
-margin-top: 15px;
-background-color: #ffffff;
-border: 1px solid #d3dbe4;
-border-radius: 20px;
-padding: 34px 30px;
-position: relative;
-box-shadow: 0 5px 15px rgba(0, 0, 0, 0.12); 
+.section-block h3 {
+    font-size: 18px;
+    font-weight: 800;
+    color: #1e293b;
+    margin-bottom: 12px;
 }
 
-.room-type{
+.description-text {
+    font-size: 15px;
+    line-height: 1.7;
+    color: #334155;
+}
+
+.facility-chips {
     display: flex;
-   justify-content: space-between;
-   margin-top: 15px;
+    flex-wrap: wrap;
+    gap: 10px;
 }
 
-.search-btn{
-    width: 650px;
-    margin-top: 20px;
-    height: 35px;
-    border-radius: 15px;
-    cursor: pointer;
+.facility-chip {
+    background: #e0e7ff;
+    color: #3730a3;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 8px 16px;
+    border-radius: 20px;
 }
 
-.save-room{
-        width: 650px;
-        margin-top: 10px;
-        height: 35px;
-        border-radius: 15px;
-        cursor: pointer;
+.landlord-card {
+    background: #f8fafc;
+    border-radius: 16px;
+    padding: 20px;
+    border: 1px solid #e2e8f0;
+}
+
+.landlord-info {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.landlord-avatar {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: #4f46e5;
+    color: white;
+    font-size: 22px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.landlord-text h4 {
+    font-size: 18px;
+    font-weight: 800;
+    color: #0f172a;
+}
+
+.landlord-text p {
+    font-size: 13px;
+    color: #64748b;
+}
+
+.landlord-text .contact-info {
+    font-size: 14px;
+    font-weight: 700;
+    color: #334155;
+    margin-top: 2px;
+}
+
+.pricing-card {
+    background: white;
+    border-radius: 20px;
+    padding: 30px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+    position: sticky;
+    top: 90px;
+}
+
+.rent-display {
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.rent-display .currency {
+    font-size: 20px;
+    font-weight: 700;
+    color: #4f46e5;
+}
+
+.rent-display .amount {
+    font-size: 36px;
+    font-weight: 900;
+    color: #4f46e5;
+}
+
+.rent-display .per-month {
+    font-size: 14px;
+    color: #64748b;
+}
+
+.spec-table {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-bottom: 24px;
+}
+
+.spec-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+}
+
+.spec-label {
+    color: #64748b;
+    font-weight: 500;
+}
+
+.spec-value {
+    color: #0f172a;
+    font-weight: 700;
+}
+
+.btn-primary-contact {
+    display: block;
+    width: 100%;
+    background: #4f46e5;
+    color: white;
+    text-align: center;
+    padding: 14px;
+    border-radius: 12px;
+    font-weight: 800;
+    text-decoration: none;
+    font-size: 15px;
+    margin-bottom: 12px;
+    transition: background 0.2s;
+}
+
+.btn-primary-contact:hover {
+    background: #4338ca;
+}
+
+.btn-secondary-contact {
+    display: block;
+    width: 100%;
+    background: #10b981;
+    color: white;
+    text-align: center;
+    padding: 14px;
+    border-radius: 12px;
+    font-weight: 800;
+    text-decoration: none;
+    font-size: 15px;
+    transition: background 0.2s;
+}
+
+.btn-secondary-contact:hover {
+    background: #059669;
+}
+
+@media (max-width: 900px) {
+    .view-grid {
+        grid-template-columns: 1fr;
+    }
+    .pricing-card {
+        position: static;
+    }
 }

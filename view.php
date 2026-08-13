@@ -1,195 +1,210 @@
 <?php
-include 'conn.php';
-$room_id = $_GET['room_id'];
+include_once 'conn.php';
+include_once 'authGuard.php';
 
-$sql = "SELECT r.*, i.Imageid, i.Imageurl
+if (!isset($_GET['room_id']) || empty($_GET['room_id'])) {
+    header("Location: room.php");
+    exit();
+}
+
+$room_id = (int)$_GET['room_id'];
+
+// Fetch room details + owner info
+$sql = "SELECT r.*, u.Full_Name AS LandlordName, u.Email AS LandlordEmail, u.Phone AS LandlordPhone, u.Registration_Date AS LandlordJoined
         FROM roomdetails r
-        LEFT JOIN image i
-        ON r.RoomID = i.RoomID
-        WHERE r.RoomID = $room_id
-        ORDER BY r.RoomID";
+        LEFT JOIN users u ON r.User_ID = u.User_ID
+        WHERE r.RoomID = $room_id";
 
 $res = mysqli_query($conn, $sql);
 
+if (!$res || mysqli_num_rows($res) === 0) {
+    header("Location: room.php");
+    exit();
+}
+
 $room = mysqli_fetch_assoc($res);
 
+// Fetch all images for this room
+$img_sql = "SELECT Imageurl FROM image WHERE RoomID = $room_id";
+$img_res = mysqli_query($conn, $img_sql);
+$images = [];
+if ($img_res) {
+    while ($img_row = mysqli_fetch_assoc($img_res)) {
+        if (!empty($img_row['Imageurl'])) {
+            $images[] = $img_row['Imageurl'];
+        }
+    }
+}
 
+if (empty($images)) {
+    $images[] = 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80';
+}
+
+$isAvailable = strtolower($room['Available']) === 'yes';
 ?>
-
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>View details</title>
-        <link rel="stylesheet" href="style.css" />
-        <link rel="stylesheet" href="view.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><?php echo htmlspecialchars($room['Title']); ?> | RoomMate Finder</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="view.css">
 </head>
 
 <body>
-        <!-- navbar section first part of code -->
-        <div class="header">
-                <div class="logoname">
-                        <p
-                                style="
-                                                font-family:
-                                                        Georgia,
-                                                        Times New Roman,
-                                                        Times, serif;
-                                        ">
-                                RoomMate Finder
+    <!-- Navbar -->
+    <header class="navbar">
+        <div class="nav-container">
+            <a href="index.php" class="logo">
+                <span class="logo-icon">⌂</span>
+                <span class="logo-room">RoomMate</span>
+                <span class="logo-finder">Finder</span>
+            </a>
+
+            <nav class="nav-links">
+                <a href="index.php">Home</a>
+                <a href="room.php" class="active">Find Rooms</a>
+                <a href="addroom.php">Add Room</a>
+                <a href="update.php">Manage Rooms</a>
+                <?php if (isset($_SESSION['isLogged_in']) && $_SESSION['isLogged_in'] === true): ?>
+                    <span class="user-greeting">Hi, <?php echo htmlspecialchars($_SESSION['user_name'] ?? 'User'); ?></span>
+                    <a href="logout.php" class="nav-btn-outline">Logout</a>
+                <?php else: ?>
+                    <a href="login.php" class="nav-btn-outline">Login</a>
+                    <a href="signup.php" class="nav-btn-primary">Sign Up</a>
+                <?php endif; ?>
+            </nav>
+        </div>
+    </header>
+
+    <div class="view-page-container">
+        <!-- Back Button -->
+        <a href="room.php" class="back-link">← Back to Room Search</a>
+
+        <div class="view-grid">
+            <!-- Left Side: Main Details -->
+            <div class="left-details">
+                <!-- Gallery Section -->
+                <div class="gallery-wrapper">
+                    <div class="main-image-box">
+                        <img id="mainImage" src="<?php echo htmlspecialchars($images[0]); ?>" alt="<?php echo htmlspecialchars($room['Title']); ?>" />
+                        <span class="badge <?php echo $isAvailable ? 'badge-avail' : 'badge-occupied'; ?>">
+                            <?php echo $isAvailable ? '● Available' : '● Occupied'; ?>
+                        </span>
+                    </div>
+
+                    <?php if (count($images) > 1): ?>
+                        <div class="thumbnail-strip">
+                            <?php foreach ($images as $idx => $img): ?>
+                                <img src="<?php echo htmlspecialchars($img); ?>" class="thumb-img <?php echo $idx === 0 ? 'active' : ''; ?>" onclick="document.getElementById('mainImage').src = this.src; document.querySelectorAll('.thumb-img').forEach(t=>t.classList.remove('active')); this.classList.add('active');" alt="Thumbnail" />
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
+                </div>
+
+                <!-- Header Info -->
+                <div class="detail-card">
+                    <div class="title-header">
+                        <h2><?php echo htmlspecialchars($room['Title']); ?></h2>
+                        <p class="location-text">📍 <?php echo htmlspecialchars($room['Localarea'] . ', ' . $room['District']); ?></p>
+                        <?php if (!empty($room['Nearestlandmark'])): ?>
+                            <p class="landmark-text">Landmark: <?php echo htmlspecialchars($room['Nearestlandmark']); ?></p>
+                        <?php endif; ?>
+                    </div>
+
+                    <!-- Description -->
+                    <div class="section-block">
+                        <h3>Description</h3>
+                        <p class="description-text">
+                            <?php echo nl2br(htmlspecialchars($room['Description'])); ?>
                         </p>
+                    </div>
+
+                    <!-- Facilities -->
+                    <div class="section-block">
+                        <h3>Facilities Available</h3>
+                        <div class="facility-chips">
+                            <?php 
+                                $feat = array_filter(array_map('trim', explode(',', $room['Facilities'])));
+                                foreach ($feat as $f):
+                            ?>
+                                <span class="facility-chip">✓ <?php echo htmlspecialchars($f); ?></span>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+
+                    <!-- Landlord Details -->
+                    <div class="section-block landlord-card">
+                        <h3>Property Owner Details</h3>
+                        <div class="landlord-info">
+                            <div class="landlord-avatar">
+                                <?php 
+                                    $name = $room['LandlordName'] ?? 'Owner';
+                                    $initials = strtoupper(substr($name, 0, 2));
+                                    echo $initials;
+                                ?>
+                            </div>
+                            <div class="landlord-text">
+                                <h4><?php echo htmlspecialchars($name); ?></h4>
+                                <p>Member since: <?php echo !empty($room['LandlordJoined']) ? date('M Y', strtotime($room['LandlordJoined'])) : '2026'; ?></p>
+                                <p class="contact-info">📞 <?php echo htmlspecialchars($room['LandlordPhone'] ?? '+977-9803114478'); ?></p>
+                                <p class="contact-info">✉ <?php echo htmlspecialchars($room['LandlordEmail'] ?? 'contact@roommate.com'); ?></p>
+                            </div>
+                        </div>
+                    </div>
                 </div>
+            </div>
 
-                <div class="home">
-                        <a href="index.html">Home</a>
+            <!-- Right Side: Sidebar Pricing & Spec Sheet -->
+            <div class="right-sidebar">
+                <div class="pricing-card">
+                    <div class="rent-display">
+                        <span class="currency">Rs.</span>
+                        <span class="amount"><?php echo number_format($room['Rent']); ?></span>
+                        <span class="per-month">/ month</span>
+                    </div>
 
-                        <a href="room.html">Find Rooms</a>
+                    <div class="spec-table">
+                        <div class="spec-row">
+                            <span class="spec-label">Room Type</span>
+                            <span class="spec-value"><?php echo htmlspecialchars($room['RoomType']); ?></span>
+                        </div>
+                        <div class="spec-row">
+                            <span class="spec-label">Approx Size</span>
+                            <span class="spec-value"><?php echo (int)$room['Size']; ?> sq ft</span>
+                        </div>
+                        <div class="spec-row">
+                            <span class="spec-label">Floor Level</span>
+                            <span class="spec-value"><?php echo (int)$room['Floor']; ?><?php echo ($room['Floor'] == 1) ? 'st' : (($room['Floor'] == 2) ? 'nd' : (($room['Floor'] == 3) ? 'rd' : 'th')); ?> Floor</span>
+                        </div>
+                        <div class="spec-row">
+                            <span class="spec-label">Security Deposit</span>
+                            <span class="spec-value">Rs. <?php echo number_format($room['Securitydeposit']); ?></span>
+                        </div>
+                        <div class="spec-row">
+                            <span class="spec-label">Available From</span>
+                            <span class="spec-value"><?php echo htmlspecialchars($room['Availablefrom']); ?></span>
+                        </div>
+                    </div>
 
-                        <!-- <a href="">Find Roommates</a>
+                    <a href="tel:<?php echo htmlspecialchars($room['LandlordPhone'] ?? '+9779803114478'); ?>" class="btn-primary-contact">
+                        📞 Call Landlord Now
+                    </a>
 
-                        <a href="">My Profile</a> -->
-
-                        <a href="">Dashboard</a>
+                    <a href="https://wa.me/<?php echo preg_replace('/[^0-9]/', '', $room['LandlordPhone'] ?? '9779803114478'); ?>" target="_blank" class="btn-secondary-contact">
+                        💬 Message on WhatsApp
+                    </a>
                 </div>
+            </div>
         </div>
-
-        <div style="display: flex; gap:1rem">
-
-
-                <!-- Left side -->
-
-                <div class="first-div" style="margin-top: 15px; padding-left:50px">
-
-                        <div class="image" style="height:500px;border-radius:10px;overflow:hidden;">
-                                <img src="<?php echo $room["Imageurl"] ?>" alt="" width="100%" style="object-fit: cover;border-radius:10px;overflow:hidden;"" />
-                        </div>
-
-                        <!-- room description -->
-                        <div class=" description-container">
-
-
-                                <!-- room title -->
-                                <div class="index">
-                                        <div class="title"> <?php echo $room['Title'] ?></div>
-
-                                        <!-- fav button -->
-                                        <div class="fav-btn"> </div>
-
-                                        <!-- room location -->
-                                        <p class="location"> <?php echo $room['Localarea'] . ", " . $room['District'] ?></p>
-
-                                        <!-- rating and review number -->
-                                        <div class="rating">
-                                                <span class="star"></span>
-                                                <span class="num">4.7</span>
-                                                <span>3 reviews</span>
-                                        </div>
-
-                                        <!-- room description -->
-                                        <p class="description">Fully furnised studio apartment in the heart of Jhamsikhel. Attached kitchen and Bathrooms, high-speed fiber WiFi included in rent, bike parking available. Ideal for working professionals.</p>
-                                </div>
-                        </div>
-
-                        <!-- facilities availabke for room -->
-                        <div class="facility-container">
-                                <h4 style="font-size: 25px;"> Facilities</h4>
-
-                                <div class="faclity-available">
-
-                                        <?php
-                                        $feat =  explode(",", $room['Facilities']);
-                                        foreach ($feat as $f) {
-                                        ?>
-                                                <div class="facility" ><?php echo $f ?></div>
-                                        <?php
-                                        }
-                                        ?>
-                                        
-                                </div>
-
-                        </div>
-
-                        <!-- landlord details -->
-                        <div class="landlord-container">
-                                <h3>Landlord Details</h3>
-
-                                <div class="details">
-                                        <!-- for starting and ending letters -->
-                                        <div class="aiphabets">AM</div>
-
-                                        <!-- full name of landlord -->
-                                        <div class="name">
-                                                <p style="font-weight: bold; margin-top: 15px;"> Anita Yolmoo </p>
-                                                <p style="color: #637287; margin-top: 6px;"> Listing on platform since 2021 <br> </p>
-                                                <p style="color: #637287; margin-top: 6px;"> +977-9803-114478 . anita.yolmo@gmail.com </p>
-                                        </div>
-
-                                        <!-- for contact container in landlord details -->
-                                        <button class="search-btn" style="width: 85px; margin-top: 25px;">Contact</button>
-                                </div>
-                        </div>
-
-                        <!-- reviews -->
-                        <div class="review-group">
-                                <h3>Reviews & Ratings</h3>
-
-                                <div class="name" style="margin-top: 20px;">
-                                        <p>Dr. Anita Y.</p>
-                                        <p style="color: #637287; margin-top: 6px;">2026-05-22</p>
-                                        <p style="color: #637287; margin-top: 6px;">Perfect for hospital staff on shifts. Quiet at night, very secure building.</p>
-                                </div>
-
-                                <div class="stars">
-
-                                </div>
-
-                                <button class="btn">Write a Review</button>
-                        </div>
-                </div>
-
-
-                <!-- right side  -->
-                <div class="left-side">
-
-                        <div class="room-details">
-                                <h3>Rs. <?php echo $room['Rent'] ?> / month
-                                </h3>
-
-                                <div class="room-type">
-                                        <p>Room Type</p>
-                                        <p><?php echo $room['RoomType'] ?></p>
-                                </div>
-
-                                <div class="room-type">
-                                        <p>Size</p>
-                                        <p>16 x 12 ft</p>
-                                </div>
-
-                                <div class="room-type">
-                                        <p>Floor</p>
-                                        <p>2nd Floor</p>
-                                </div>
-
-                                <div class="room-type">
-                                        <p>Security Deposit</p>
-                                        <p>Rs. <?php echo $room['Securitydeposit'] ?></p>
-                                </div>
-
-                                <div class="room-type">
-                                        <p>Available From</p>
-                                        <p><?php echo $room['Availablefrom'] ?></p>
-                                </div>
-
-                                <button class="search-btn">Contact Landlord</button> <br>
-                                <br>
-
-                                <button class="save-room">Svae Room</button>
-                        </div>
-                </div>
-
-        </div>
+    </div>
 </body>
-
 </html>

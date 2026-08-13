@@ -1,294 +1,301 @@
 <?php
-include 'conn.php';
-include 'authGuard.php';
+include_once 'conn.php';
+include_once 'authGuard.php';
 
+// Build dynamic WHERE clause based on GET filters
+$whereClauses = [];
 
-$sql = "SELECT r.*, i.Imageid, i.Imageurl
-        FROM roomdetails r
-        LEFT JOIN image i
-        ON r.RoomID = i.RoomID
-        ORDER BY r.RoomID";
+if (!empty($_GET['location'])) {
+    $loc = mysqli_real_escape_string($conn, trim($_GET['location']));
+    $whereClauses[] = "(r.District LIKE '%$loc%' OR r.Localarea LIKE '%$loc%')";
+}
+
+if (isset($_GET['min_price']) && $_GET['min_price'] !== '' && is_numeric($_GET['min_price'])) {
+    $min = (int)$_GET['min_price'];
+    $whereClauses[] = "r.Rent >= $min";
+}
+
+if (isset($_GET['max_price']) && $_GET['max_price'] !== '' && is_numeric($_GET['max_price'])) {
+    $max = (int)$_GET['max_price'];
+    $whereClauses[] = "r.Rent <= $max";
+}
+
+if (!empty($_GET['room_type'])) {
+    $rt = mysqli_real_escape_string($conn, trim($_GET['room_type']));
+    $whereClauses[] = "r.RoomType = '$rt'";
+}
+
+if (!empty($_GET['availability'])) {
+    $avail = mysqli_real_escape_string($conn, trim($_GET['availability']));
+    $whereClauses[] = "r.Available = '$avail'";
+}
+
+if (!empty($_GET['facilities']) && is_array($_GET['facilities'])) {
+    foreach ($_GET['facilities'] as $fac) {
+        $facEsc = mysqli_real_escape_string($conn, trim($fac));
+        $whereClauses[] = "r.Facilities LIKE '%$facEsc%'";
+    }
+}
+
+// Sorting logic
+$orderBy = "ORDER BY r.RoomID DESC";
+$sort = $_GET['sort'] ?? '';
+if ($sort === 'price_asc') {
+    $orderBy = "ORDER BY r.Rent ASC";
+} elseif ($sort === 'price_desc') {
+    $orderBy = "ORDER BY r.Rent DESC";
+}
+
+$sql = "SELECT r.*, i.Imageid, i.Imageurl 
+        FROM roomdetails r 
+        LEFT JOIN image i ON r.RoomID = i.RoomID";
+
+if (!empty($whereClauses)) {
+    $sql .= " WHERE " . implode(" AND ", $whereClauses);
+}
+
+$sql .= " " . $orderBy;
 
 $res = mysqli_query($conn, $sql);
 
 $rooms = [];
 
 if ($res) {
-        while ($row = mysqli_fetch_assoc($res)) {
+    while ($row = mysqli_fetch_assoc($res)) {
+        $roomID = $row['RoomID'];
 
-                $roomID = $row['RoomID'];
-
-                if (!isset($rooms[$roomID])) {
-                        $rooms[$roomID] = $row;
-                        $rooms[$roomID]['Imageurl'] = [];
-                }
-
-                if ($row['Imageurl'] !== null) {
-                        $rooms[$roomID]['Imageurl'][] = $row['Imageurl'];
-                }
+        if (!isset($rooms[$roomID])) {
+            $rooms[$roomID] = $row;
+            $rooms[$roomID]['Imageurl'] = [];
         }
 
-        $rooms = array_values($rooms);
+        if (!empty($row['Imageurl'])) {
+            $rooms[$roomID]['Imageurl'][] = $row['Imageurl'];
+        }
+    }
+    $rooms = array_values($rooms);
 }
 
-
+// Helper function to check selected facilities
+$selectedFacilities = isset($_GET['facilities']) && is_array($_GET['facilities']) ? $_GET['facilities'] : [];
 ?>
-
 <!doctype html>
 <html lang="en">
 
 <head>
-        <meta charset="UTF-8" />
-        <meta
-                name="viewport"
-                content="width=device-width, initial-scale=1.0" />
-        <title>Find Room</title>
-        <link rel="stylesheet" href="roomstyle.css" />
-           <link rel="preconnect" href="https://fonts.googleapis.com">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Find Rooms | RoomMate Finder</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
 
-    <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;500;600;700;800;900&display=swap"
-        rel="stylesheet">
+    <link rel="stylesheet" href="roomstyle.css" />
 </head>
 
 <body>
-        <!-- navbar section first part of code -->
-      <!-- ================= NAVBAR ================= -->
-
+    <!-- ================= NAVBAR ================= -->
     <header class="navbar">
-
         <div class="nav-container">
-
-            <!-- Logo -->
             <a href="index.php" class="logo">
-
                 <span class="logo-icon">⌂</span>
-
-                <span class="logo-room">
-                    RoomMate
-                </span>
-
-                <span class="logo-finder">
-                    Finder
-                </span>
-
+                <span class="logo-room">RoomMate</span>
+                <span class="logo-finder">Finder</span>
             </a>
 
-
-            <!-- Navigation -->
             <nav class="nav-links">
-
-                <a href="index.php" class="active">Home</a>
-
-                <a href="room.php">Find Rooms</a>
-
-                <a href="roommates.php">Find Roommates</a>
-
-                <a href="profile.php">My Profile</a>
-
-                <!-- CRUD -->
+                <a href="index.php">Home</a>
+                <a href="room.php" class="active">Find Rooms</a>
                 <a href="addroom.php">Add Room</a>
-
-                <a href="updateroom.php">Update Room</a>
-
-                <a href="deleteroom.php">Delete Room</a>
-
-                <a href="dashboard.php">Dashboard</a>
-
+                <a href="update.php">Manage Rooms</a>
+                <?php if (isset($_SESSION['isLogged_in']) && $_SESSION['isLogged_in'] === true): ?>
+                    <span class="user-greeting">Hi, <?php echo htmlspecialchars($_SESSION['user_name'] ?? 'User'); ?></span>
+                    <a href="logout.php" class="nav-btn-outline">Logout</a>
+                <?php else: ?>
+                    <a href="login.php" class="nav-btn-outline">Login</a>
+                    <a href="signup.php" class="nav-btn-primary">Sign Up</a>
+                <?php endif; ?>
             </nav>
-
         </div>
-
     </header>
 
-        <!-- hero-section -->
-        <div class="hero-section">
-                <h2>Find Rooms</h2>
-                <br />
-                <p>
-                        Filter by location, price range, room type,
-                        facilities & availability
-                </p>
-        </div>
+    <!-- ================= HERO SECTION ================= -->
+    <div class="hero-section">
+        <h2>Find Your Ideal Room</h2>
+        <p>Filter by location, price range, room type, facilities & availability</p>
+    </div>
 
-        <div style="display: flex; gap: 20px; justify-content: center; padding: 35px">
-                <div class="filters-container">
-                        <!-- heading section -->
-                        <div class="head">
-                                <div class="left">Filters</div>
-                                <div class="right">Reset all</div>
-                        </div>
+    <!-- ================= MAIN LAYOUT ================= -->
+    <div class="page-container">
+        <!-- FILTER SIDEBAR -->
+        <form action="room.php" method="GET" class="filters-container">
+            <div class="filter-head">
+                <div class="left">🔍 Filters</div>
+                <a href="room.php" class="right">Reset all</a>
+            </div>
 
-                        <!-- locations -->
-                        <h4>Location</h4>
-                        <select name="" id="" style="margin-top: 9px">
-                                <option value="">All Locations</option>
-                                <option value="">Kathmandu</option>
-                                <option value="">Lalitpur</option>
-                                <option value="">Bhaktapur</option>
-                                <option value="">Pokhara</option>
-                                <option value="">Butwal</option>
-                                <option value="">Biratnagar</option>
-                        </select>
+            <!-- Locations -->
+            <div class="filter-group">
+                <label>Location</label>
+                <select name="location">
+                    <option value="">All Locations</option>
+                    <?php 
+                        $locations = ["Kathmandu", "Lalitpur", "Bhaktapur", "Pokhara", "Butwal", "Biratnagar"];
+                        $selectedLoc = $_GET['location'] ?? '';
+                        foreach ($locations as $loc): 
+                    ?>
+                        <option value="<?php echo $loc; ?>" <?php echo $selectedLoc === $loc ? 'selected' : ''; ?>>
+                            <?php echo $loc; ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
 
-                        <!-- price range -->
-                        <h4 style="margin-top: 15px">
-                                Price Range (Rs. / month)
-                        </h4>
-                        <div class="price-range">
-                                <div class="price-input">
-                                        <input
-                                                type="number"
-                                                placeholder="Min" />
-                                </div>
-
-                                <span class="separator">—</span>
-
-                                <div class="price-input">
-                                        <input
-                                                type="number"
-                                                placeholder="Max" />
-                                </div>
-                        </div>
-
-                        <!-- room type -->
-                        <h4 style="margin-top: 15px">Room Types</h4>
-                        <select name="" id="" style="margin-top: 10px">
-                                <option value="">All Types</option>
-                                <option value="">Single Room</option>
-                                <option value="">Double Room</option>
-                                <option value="">1BHK Flat</option>
-                                <option value="">2BHK Flat</option>
-                                <option value="">Shared Room</option>
-                                <option value="">
-                                        Studio Apartment
-                                </option>
-                        </select>
-
-                        <!-- available status -->
-                        <h4 style="margin-top: 15px">Availability</h4>
-                        <select name="" id="" style="margin-top: 10px">
-                                <option value="">Any</option>
-                                <option value="">Available Now</option>
-                                <option value="">Available Soon</option>
-                                <option value="">Occupied</option>
-                        </select>
-                        <br />
-
-                        <!-- facility available -->
-                        <h4 style="margin-top: 15px">Facilities</h4>
-                        <input type="checkbox" name="" id="" /> WiFi
-                        <br />
-                        <input type="checkbox" name="" id="" /> 24/7
-                        Water <br />
-                        <input type="checkbox" name="" id="" />
-                        Electricity <br />
-                        <input type="checkbox" name="" id="" /> Parking
-                        <br />
-                        <input type="checkbox" name="" id="" /> Kitchen
-                        <br />
-                        <input type="checkbox" name="" id="" /> Attached
-                        Bathroom
-
-                        <!-- price recommendation -->
-                        <h4 style="margin-top: 15px">Sort By</h4>
-                        <select name="" id="" style="margin-top: 10px">
-                                <option value="">Recommended</option>
-                                <option value="">
-                                        Price: Low -> High
-                                </option>
-                                <option value="">
-                                        Price: High -> Low
-                                </option>
-                                <option value="">
-                                        Rating: High -> Low
-                                </option>
-                        </select>
+            <!-- Price Range -->
+            <div class="filter-group">
+                <label>Price Range (Rs. / month)</label>
+                <div class="price-range">
+                    <div class="price-input">
+                        <input type="number" name="min_price" placeholder="Min" value="<?php echo htmlspecialchars($_GET['min_price'] ?? ''); ?>" min="0" />
+                    </div>
+                    <span class="separator">—</span>
+                    <div class="price-input">
+                        <input type="number" name="max_price" placeholder="Max" value="<?php echo htmlspecialchars($_GET['max_price'] ?? ''); ?>" min="0" />
+                    </div>
                 </div>
+            </div>
 
-                <!-- second part of the code -->
-                <div class="roomContainer">
+            <!-- Room Type -->
+            <div class="filter-group">
+                <label>Room Types</label>
+                <select name="room_type">
+                    <option value="">All Types</option>
+                    <?php 
+                        $types = ["Single Room", "Double Room", "1BHK Flat", "2BHK Flat", "3BHK Flat", "Shared Room", "Studio Apartment"];
+                        $selectedType = $_GET['room_type'] ?? '';
+                        foreach ($types as $t): 
+                    ?>
+                        <option value="<?php echo $t; ?>" <?php echo $selectedType === $t ? 'selected' : ''; ?>>
+                            <?php echo $t; ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
 
+            <!-- Availability Status -->
+            <div class="filter-group">
+                <label>Availability</label>
+                <select name="availability">
+                    <option value="">Any Status</option>
+                    <option value="yes" <?php echo (($_GET['availability'] ?? '') === 'yes') ? 'selected' : ''; ?>>Available</option>
+                    <option value="no" <?php echo (($_GET['availability'] ?? '') === 'no') ? 'selected' : ''; ?>>Not Available</option>
+                </select>
+            </div>
 
-                        <?php
-                        foreach ($rooms as $room) {
+            <!-- Facilities -->
+            <div class="filter-group">
+                <label>Facilities</label>
+                <div class="checkbox-list">
+                    <?php 
+                        $facList = ["WiFi", "24/7 Water", "Electricity", "Parking", "Kitchen", "Attached Bathroom"];
+                        foreach ($facList as $fac):
+                            $checked = in_array($fac, $selectedFacilities) ? 'checked' : '';
+                    ?>
+                        <label class="check-item">
+                            <input type="checkbox" name="facilities[]" value="<?php echo $fac; ?>" <?php echo $checked; ?> />
+                            <span><?php echo $fac; ?></span>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+
+            <!-- Sort By -->
+            <div class="filter-group">
+                <label>Sort By</label>
+                <select name="sort">
+                    <option value="">Newest Listings</option>
+                    <option value="price_asc" <?php echo ($sort === 'price_asc') ? 'selected' : ''; ?>>Price: Low → High</option>
+                    <option value="price_desc" <?php echo ($sort === 'price_desc') ? 'selected' : ''; ?>>Price: High → Low</option>
+                </select>
+            </div>
+
+            <button type="submit" class="apply-filter-btn">Apply Filters</button>
+        </form>
+
+        <!-- ROOM CARDS CONTAINER -->
+        <div class="roomContainer">
+            <div class="results-header">
+                <h3>Available Listings (<?php echo count($rooms); ?>)</h3>
+            </div>
+
+            <?php if (empty($rooms)): ?>
+                <div class="no-results">
+                    <div class="no-results-icon">🏠</div>
+                    <h3>No rooms match your filter criteria</h3>
+                    <p>Try adjusting your location, price range, or facilities to see more options.</p>
+                    <a href="room.php" class="reset-link">Reset Filters</a>
+                </div>
+            <?php else: ?>
+                <div class="cards-grid">
+                    <?php foreach ($rooms as $room): ?>
+                        <?php 
+                            $isAvailable = strtolower($room['Available']) === 'yes';
+                            $firstImg = !empty($room['Imageurl'][0]) ? htmlspecialchars($room['Imageurl'][0]) : 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80';
                         ?>
+                        <div class="room-card">
+                            <div class="card-image-box">
+                                <img src="<?php echo $firstImg; ?>" alt="<?php echo htmlspecialchars($room['Title']); ?>" />
+                                <div class="badge-overlay">
+                                    <span class="badge <?php echo $isAvailable ? 'badge-avail' : 'badge-occupied'; ?>">
+                                        <?php echo $isAvailable ? '● Available' : '● Occupied'; ?>
+                                    </span>
+                                    <span class="badge badge-type">
+                                        <?php echo htmlspecialchars($room['RoomType']); ?>
+                                    </span>
+                                </div>
+                            </div>
 
-                                <div class="room-card">
-                                        <!-- image section -->
-                                        <div class="room">
-                                                <div class="room-head">
-                                                        <div>
-                                                                <div class="available">
-                                                                        <?php echo $room['Available'] == "yes" ? "Available" : "Not Available" ?>
-                                                                </div>
-                                                        </div>
+                            <div class="room-content">
+                                <h3 class="room-title">
+                                    <?php echo htmlspecialchars($room['Title']); ?>
+                                </h3>
 
-                                                        <div style="display: flex">
-                                                                <div class="roomtype">
-                                                                        <?php echo $room['RoomType'] ?>
-                                                                </div>
+                                <p class="room-location">
+                                    📍 <?php echo htmlspecialchars($room['Localarea'] . ', ' . $room['District']); ?>
+                                </p>
 
-                                                                <!-- fav button -->
-                                                        </div>
-                                                </div>
-
-                                                <!-- room image -->
-                                                <div class="image">
-                                                        <img src="<?php echo $room["Imageurl"][0] ?>" alt="" width="100%" style="object-fit: cover;" />
-                                                </div>
-                                        </div>
-
-                                        <div class="room-content">
-                                                <!-- room title -->
-                                                <h2 style="margin-top: 15px">
-                                                        <?php echo $room['Title'] ?>
-                                                </h2>
-
-                                                <!-- room location -->
-                                                <p style="margin-top: 15px">
-                                                        <?php echo $room['Localarea'] . ", " . $room['District'] ?>
-                                                </p>
-
-                                                <!-- rent amount -->
-                                                <p class="price">
-                                                        Rs. <?php echo $room['Rent'] ?>
-                                                        <span>/ month</span>
-                                                </p>
-
-                                                <!-- rating -->
-                                                <div class="rating">
-                                                        <span class="stars"> </span>
-                                                        <span>5.0 (1 review)</span>
-                                                </div>
-
-                                                <!-- features -->
-                                                <div class="features">
-                                                        <?php
-                                                        $feat =  explode(",", $room['Facilities']);
-                                                        foreach ($feat as $f) {
-                                                        ?>
-                                                                <span style="padding: 8px 12px;border-radius:15px; background-color:#D9FAEE"><?php echo $f ?></span>
-                                                        <?php
-                                                        }
-                                                        ?>
-                                                </div>
-
-                                                <!-- button -->
-                                                <div class="buttons">
-                                                        <a href='<?php echo BASEURL . "view.php?room_id=" . $room['RoomID'] ?>' class="details-btn" style="background-color: rgb(79, 79, 209);width:100%;padding:10px 14px;text-align:center;border-radius:25px;color: aliceblue;"> View Details </a>
-                                                </div>
-                                        </div>
+                                <div class="price-row">
+                                    <span class="price-amount">Rs. <?php echo number_format($room['Rent']); ?></span>
+                                    <span class="price-period">/ month</span>
                                 </div>
 
+                                <div class="rating-strip">
+                                    <span class="stars">★★★★★</span>
+                                    <span class="score">4.8 (Verified)</span>
+                                </div>
 
+                                <div class="features-list">
+                                    <?php 
+                                        $feat = array_filter(array_map('trim', explode(',', $room['Facilities'])));
+                                        foreach ($feat as $f):
+                                    ?>
+                                        <span class="feature-tag"><?php echo htmlspecialchars($f); ?></span>
+                                    <?php endforeach; ?>
+                                </div>
 
-                        <?php
-                        }
-
-                        ?>
+                                <div class="card-footer-btn">
+                                    <a href="<?php echo BASEURL . "view.php?room_id=" . $room['RoomID']; ?>" class="details-btn">
+                                        View Details →
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
                 </div>
+            <?php endif; ?>
         </div>
+    </div>
 </body>
-
 </html>

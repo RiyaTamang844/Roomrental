@@ -1,7 +1,7 @@
 <?php
 /* Database connection */
 
-$host = "localhost";
+$host = "127.0.0.1";
 $username = "root";
 $db_password = "";
 $database = "room_rental";
@@ -16,3 +16,4 @@ $conn = mysqli_connect(
 if (!$conn) {
     die("Database connection failed: " . mysqli_connect_error());
 }
+?>
