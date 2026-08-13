@@ -1,0 +1,163 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+
+body {
+    min-height: 100vh;
+    background-color: #f5f7fb;
+}
+
+
+.signup-container {
+            min-height: 100vh;
+            display: flex;
+}
+
+
+/* Left side */
+.left-side {
+    width: 45%;
+    background-color: #2563eb;
+    color: white;
+    padding: 70px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+
+.logo { 
+    position: absolute;
+    top: 35px;
+    left: 50px;
+    font-size: 24px;
+    font-weight: bold;
+}
+
+
+.left-side h1 {
+            font-size: 45px;
+            margin-bottom: 20px;
+        }
+
+
+.left-side p {
+            font-size: 18px;
+            line-height: 1.7;
+            max-width: 450px;
+}
+
+
+/* Right side */
+
+.right-side {
+    width: 55%;
+    background-color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 30px;
+}
+
+
+.signup-box {
+    width: 420px;
+}
+
+
+.signup-box h2 {
+    font-size: 32px;
+    color: #222;
+    margin-bottom: 10px;
+}
+
+
+.welcome-text{
+    color: gray;
+    margin-bottom: 20px;
+}
+
+
+label {
+    display: block;
+    font-weight: bold;
+    margin-top: 13px;
+    margin-bottom: 6px;
+}
+
+
+input
+select{
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #cccccc;
+    border-radius: 7px;
+    font-size: 15px;
+}
+
+
+input:focus
+select:focus{
+            outline: none;
+            border-color: #2563eb;
+}
+
+
+button {
+    width: 100%;
+    padding: 14px;
+    margin-top: 22px;
+    border: none;
+    border-radius: 7px;
+    background-color: #2563eb;
+    color: white;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background-color: #1d4ed8;
+}
+
+
+.login {
+    text-align: center;
+    margin-top: 20px;
+    color: gray;
+}
+
+
+.login a {
+      color: #2563eb;
+      font-weight: bold;
+      text-decoration: none;
+}
+
+
+.message {
+    padding: 10px;
+    margin-bottom: 15px;
+    border-radius: 5px;
+    background-color: #e8f0fe;
+    color: #2563eb;
+}
+
+        /* Mobile design */
+        @media(max-width: 768px) {
+            .left-side {
+                display: none;
+}
+
+.right-side {
+width: 100%;
+}
+
+.signup-box {
+width: 95%;
+    }
+}

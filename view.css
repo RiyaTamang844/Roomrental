@@ -1,0 +1,200 @@
+*{
+    padding: 0;
+    margin: 0;
+    box-sizing: border-box;
+}
+
+body{
+    background-color: #eef3f8;
+    font-family: Arial, sans-serif;
+    padding: 25px 20px;
+}
+
+.description-container{
+width: 100%;
+min-height: 200px;
+background-color: #ffffff;
+border: 1px solid #d3dbe4;
+border-radius: 20px;
+padding: 34px 30px;
+position: relative;
+box-shadow: 0 5px 15px rgba(0, 0, 0, 0.12);   
+}
+
+
+.image{
+    font-size: 30px;
+    color: #293b50;
+    margin-bottom: 12px;
+    height: 270px;
+    overflow: hidden;
+}
+
+/* room title */
+.title{
+    font-size: 30px;
+    color: #293b50;
+    margin-bottom: 12px;
+    font-weight: 600;
+}
+
+/* room location */
+.location{
+    color: #637287;
+    font-size: 18px;
+    margin-bottom: 15px;
+}
+
+/* room description */
+.description {
+    color: #3e4f62;
+    font-size: 16px;
+    line-height: 1.5;
+    letter-spacing: 0.3px;
+}
+
+
+/* facilities section */
+.facility-container{
+margin-top: 15px;
+/* width: 50%; */
+min-height: 200px;
+background-color: #ffffff;
+border: 1px solid #d3dbe4;
+border-radius: 20px;
+padding: 34px 30px;
+position: relative;
+box-shadow: 0 5px 15px rgba(0, 0, 0, 0.12);   
+}
+
+/* facility available section */
+.faclity-available{
+        background-color: #ffffff;
+        border-radius: 20px;
+        padding: 32px;
+        display: grid;
+        grid-template-columns: repeat(3,minmax(0,1fr));
+        gap: 10px;
+}
+
+/*grid containing all facility */
+.facilities-grid {
+display: grid;
+grid-template-columns: repeat(3, 1fr);
+gap: 15px;
+}
+
+/* Individual facility box */
+.facility {
+background-color: #e8edf3;
+min-height: 53px;
+border-radius: 14px;
+padding: 15px 20px;
+display: flex;
+align-items: center;
+gap: 12px;
+color: #35465a;
+font-size: 18px;
+text-wrap: nowrap;
+transition: 0.3s;
+}
+
+
+/* Hover effect */
+.facility:hover {
+    background-color: #dce4ed;
+    transform: translateY(-2px);
+}
+
+/* landlord section */
+.landlord-container{
+margin-top: 15px;
+/* width: 50%; */
+min-height: 200px;
+background-color: #ffffff;
+border: 1px solid #d3dbe4;
+border-radius: 20px;
+padding: 34px 30px;
+position: relative;
+box-shadow: 0 5px 15px rgba(0, 0, 0, 0.12); 
+}
+
+
+.details{
+    display: flex;
+    gap: 85px;
+    margin-top: 35px;
+}
+.aiphabets{
+    margin-top: 10px;
+    background-color: #4b4bb8;
+    border-radius: 50%;
+    height: 75px;
+    width: 75px;
+    color: white;
+    font-size: 28px;
+    font-weight: bold;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.search-btn{
+    height: max-content;
+    background-color: #4b4bb8;
+    color:white ;
+}
+
+/* review and rating */
+.review-group{
+margin-top: 15px;
+/* width: 50%; */
+background-color: #ffffff;
+border: 1px solid #d3dbe4;
+border-radius: 20px;
+padding: 34px 30px;
+position: relative;
+box-shadow: 0 5px 15px rgba(0, 0, 0, 0.12); 
+}
+
+.btn{
+    margin-top: 28px;
+    width: 150px;
+    height: max-content;
+    background-color: #d3dbe4;
+    color:black;
+    cursor: pointer;
+}
+
+/* room-details */
+.room-details{
+margin-top: 15px;
+background-color: #ffffff;
+border: 1px solid #d3dbe4;
+border-radius: 20px;
+padding: 34px 30px;
+position: relative;
+box-shadow: 0 5px 15px rgba(0, 0, 0, 0.12); 
+}
+
+.room-type{
+    display: flex;
+   justify-content: space-between;
+   margin-top: 15px;
+}
+
+.search-btn{
+    width: 650px;
+    margin-top: 20px;
+    height: 35px;
+    border-radius: 15px;
+    cursor: pointer;
+}
+
+.save-room{
+        width: 650px;
+        margin-top: 10px;
+        height: 35px;
+        border-radius: 15px;
+        cursor: pointer;
+}

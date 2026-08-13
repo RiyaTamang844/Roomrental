@@ -1,0 +1,197 @@
+/* Remove default spacing */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+/* Full page */
+body {
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background-color: #f7f1ed;
+        padding: 20px;
+        background-image: url(image.jpg);
+        background-size: cover;
+        background-position: center;
+}
+
+/* Main login container */
+.login-container {
+        width: 950px;
+        min-height: 550px;
+        display: flex;
+        background-color: white;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+}
+
+/* Left side */
+.left-side {
+            width: 45%;
+            background:
+            linear-gradient(rgba(78, 45, 55, 0.55), rgba(78, 45, 55, 0.55)), url("");
+            background-size: cover;
+            background-position: center;
+            color: white;
+            padding: 60px 45px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+.logo {
+    position: absolute;
+    top: 45px;
+    font-size: 25px;
+    font-weight: bold;
+}
+
+.left-side h1 {
+            font-size: 45px;
+            margin-bottom: 20px;
+}
+
+.left-side p {
+            font-size: 18px;
+            line-height: 1.7;
+}
+
+        /* Right side */
+.right-side {
+            width: 55%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+        }
+
+         /* Login form */
+.login-box {
+            width: 100%;
+            max-width: 400px;
+}
+
+.login-box h2 {
+            text-align: center;
+            font-size: 35px;
+            color: #302b3a;
+            margin-bottom: 10px;
+        }
+
+.welcome-text {
+            text-align: center;
+            color: #777;
+            margin-bottom: 35px;
+        }
+
+        /* Labels */
+label {
+    display: block;
+    color: #302b3a;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+        /* Input fields */
+input[type="email"],
+input[type="password"] {
+    width: 100%;
+    padding: 15px;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    font-size: 16px;
+    margin-bottom: 20px;
+    outline: none;
+}
+
+    /* Input border changes when clicked */
+input:focus {
+            border-color: #a8556d;
+}
+
+        /* Remember and forgot password section */
+.options {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+    font-size: 14px;
+}
+
+.remember {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+}
+
+.forgot {
+        color: #a8556d;
+        text-decoration: none;
+}
+
+        /* Login button */
+button {
+        width: 100%;
+        padding: 15px;
+        border: none;
+        border-radius: 10px;
+        background-color: #a8556d;
+        color: white;
+        font-size: 18px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: 0.3s;
+}
+
+        /* Button color when mouse is over it */
+button:hover {
+            background-color: #8d4058;
+        }
+
+        /* Signup text */
+.signup {
+    text-align: center;
+    margin-top: 25px;
+    color: #666;
+}
+
+.signup a {
+    color: #a8556d;
+    text-decoration: none;
+    font-weight: bold;
+        }
+
+        /* Mobile design */
+@media (max-width: 700px) {
+    .login-container {
+                width: 100%;
+                flex-direction: column;
+            }
+
+            .left-side,
+            .right-side {
+                width: 100%;
+            }
+
+            .left-side {
+                min-height: 250px;
+
+                padding: 40px 30px;
+            }
+
+            .left-side h1 {
+                font-size: 35px;
+            }
+
+            .logo {
+                position: static;
+
+                margin-bottom: 40px;
+            }
+        }
+
