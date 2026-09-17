@@ -11,8 +11,6 @@ body {
 }
 
 
-/* ================= NAVBAR ================= */
-
 .header {
     height: 74px;
     background: white;
@@ -85,7 +83,7 @@ body {
 }
 
 
-/* ================= PAGE ================= */
+
 
 .page {
     width: 900px;
@@ -135,8 +133,6 @@ body {
     background: white;
 }
 
-
-/* ================= FORM CARD ================= */
 
 .form-card {
     background: white;
@@ -193,14 +189,9 @@ body {
     color: #8290a7;
 }
 
-
-/* ================= FORM ================= */
-
 .form-row {
     display: grid;
-
     grid-template-columns: 1fr 1fr;
-
     gap: 20px;
 }
 
@@ -214,13 +205,9 @@ body {
 
 .form-group label {
     display: block;
-
     font-weight: 700;
-
     color: #41516c;
-
     margin-bottom: 8px;
-
     font-size: 14px;
 }
 
@@ -231,23 +218,14 @@ body {
 .form-group input[type="number"],
 .form-group select {
     width: 100%;
-
     height: 48px;
-
     border: 1px solid #dce2ec;
-
     border-radius: 10px;
-
     padding: 0 14px;
-
     font-size: 15px;
-
     color: #35445e;
-
     outline: none;
-
     background: white;
-
     transition: 0.2s;
 }
 
@@ -259,33 +237,23 @@ body {
 }
 
 
-/* ================= FACILITIES ================= */
+
 
 .facility-box {
     display: grid;
-
     grid-template-columns: repeat(3, 1fr);
-
     gap: 12px;
 }
 
 .check {
     display: flex !important;
-
     align-items: center;
-
     gap: 8px;
-
     padding: 12px;
-
     border: 1px solid #e0e5ee;
-
     border-radius: 9px;
-
     cursor: pointer;
-
     font-weight: 500 !important;
-
     color: #56647b !important;
 }
 
@@ -296,44 +264,30 @@ body {
     height: 16px;
 }
 
-
-/* ================= IMAGE UPLOAD ================= */
-
 .upload-box {
     border: 2px dashed #d7dcef;
-
     border-radius: 12px;
-
     padding: 28px;
-
     text-align: center;
-
     background: #fafaff;
-
     position: relative;
 }
 
 .upload-icon {
     font-size: 32px;
-
     margin-bottom: 7px;
 }
 
 .upload-box p {
     color: #455570;
-
     font-weight: 700;
-
     margin-bottom: 4px;
 }
 
 .upload-box span {
     color: #9aa5b7;
-
     font-size: 13px;
-
     display: block;
-
     margin-bottom: 14px;
 }
 
@@ -342,48 +296,35 @@ body {
 }
 
 
-/* ================= BUTTONS ================= */
+
 
 .form-buttons {
     display: flex;
-
     justify-content: flex-end;
-
     gap: 12px;
-
     border-top: 1px solid #edf0f6;
-
     padding-top: 25px;
-
     margin-top: 8px;
 }
 
 .cancel-btn,
 .add-btn {
     border: none;
-
     padding: 13px 25px;
-
     border-radius: 10px;
-
     font-size: 15px;
-
     font-weight: 700;
-
     cursor: pointer;
 }
 
 .cancel-btn {
     background: #f0f2f6;
-
     color: #65748c;
 }
 
 .add-btn {
     background: #5147e8;
-
     color: white;
-
     box-shadow: 0 6px 15px rgba(81, 71, 232, 0.2);
 }
 
@@ -392,7 +333,6 @@ body {
 }
 
 
-/* ================= RESPONSIVE ================= */
 
 @media (max-width: 800px) {
 
