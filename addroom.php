@@ -145,7 +145,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['submit_add_room'])) {
                 <input type="text" id="title" name="Title" placeholder="e.g. Modern 1BHK Apartment near Putalisadak" required>
             </div>
 
-            <!-- Location -->
             <div class="form-row">
                 <div class="form-group">
                     <label for="localarea">Local Area *</label>
@@ -168,7 +167,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['submit_add_room'])) {
                 </div>
             </div>
 
-            <!-- Rent + Room Type -->
+
             <div class="form-row">
                 <div class="form-group">
                     <label for="rent">Monthly Rent (Rs.) *</label>
