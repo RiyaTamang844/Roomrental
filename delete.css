@@ -16,7 +16,7 @@ body {
 }
 
 
-/* ================= NAVBAR ================= */
+
 
 .header {
     height: 74px;
@@ -67,7 +67,7 @@ body {
 }
 
 
-/* Navigation */
+
 
 .navigation {
     display: flex;
@@ -97,7 +97,6 @@ body {
 }
 
 
-/* ================= PAGE ================= */
 
 .page {
     width: 800px;
@@ -150,7 +149,7 @@ body {
 }
 
 
-/* ================= DELETE CARD ================= */
+
 
 .delete-card {
     background: white;
@@ -167,7 +166,6 @@ body {
 }
 
 
-/* Warning Icon */
 
 .warning-icon {
     width: 65px;
@@ -212,7 +210,7 @@ body {
 }
 
 
-/* ================= ROOM ID ================= */
+
 
 .room-id {
     text-align: left;
@@ -282,7 +280,7 @@ body {
 }
 
 
-/* ================= ROOM PREVIEW ================= */
+
 
 .room-preview {
     display: flex;
@@ -405,7 +403,7 @@ body {
 }
 
 
-/* ================= CONFIRMATION ================= */
+
 
 .confirmation {
     display: flex;
@@ -467,7 +465,7 @@ body {
 }
 
 
-/* ================= BUTTONS ================= */
+
 
 .delete-buttons {
     display: flex;
@@ -517,7 +515,7 @@ body {
 }
 
 
-/* ================= RESPONSIVE ================= */
+
 
 @media (max-width: 700px) {
 

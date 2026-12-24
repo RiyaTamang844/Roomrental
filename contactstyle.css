@@ -21,26 +21,25 @@
         padding: 30px;
 }
 
-/* heading */
+
 .nav {
         display: flex;
         justify-content: space-between;
 }
 
-/* landlord details */
 .landlord {
         display: flex;
         gap: 15px;
         padding: 15px;
 }
 
-/* landlord name */
+
 .name {
         border-radius: 15px;
         background-color: rgb(69, 69, 215);
 }
 
-/* form css */
+
 .field {
         border-radius: 5px;
         margin-top: 10px;
@@ -49,7 +48,6 @@
         width: 50%;
 }
 
-/* search button */
 .search-btn {
         padding: 10px;
         border-radius: 5px;

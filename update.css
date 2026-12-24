@@ -10,9 +10,6 @@ body {
     color: #263858;
 }
 
-
-/* ================= NAVBAR ================= */
-
 .header {
     height: 74px;
 
@@ -85,7 +82,7 @@ body {
 }
 
 
-/* ================= PAGE ================= */
+
 
 .page {
     width: 900px;
@@ -136,7 +133,7 @@ body {
 }
 
 
-/* ================= ROOM ID ================= */
+
 
 .room-select {
     background: white;
@@ -228,7 +225,7 @@ body {
 }
 
 
-/* ================= FORM CARD ================= */
+
 
 .form-card {
     background: white;
@@ -288,7 +285,7 @@ body {
 }
 
 
-/* ================= FORM ================= */
+
 
 .form-row {
     display: grid;
@@ -344,7 +341,7 @@ body {
 }
 
 
-/* ================= FACILITIES ================= */
+
 
 .facility-box {
     display: grid;
@@ -379,7 +376,7 @@ body {
 }
 
 
-/* ================= IMAGE ================= */
+
 
 .current-image {
     display: flex;
@@ -433,7 +430,7 @@ body {
 }
 
 
-/* ================= BUTTONS ================= */
+
 
 .form-buttons {
     display: flex;
@@ -477,7 +474,6 @@ body {
 }
 
 
-/* ================= RESPONSIVE ================= */
 
 @media (max-width: 800px) {
 

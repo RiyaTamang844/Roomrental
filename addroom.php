@@ -101,6 +101,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['submit_add_room'])) {
             <a href="room.php">Find Rooms</a>
             <a href="addroom.php" class="active">Add Room</a>
             <a href="update.php">Manage Rooms</a>
+            <a href="mybookings.php">My Bookings</a>
+            <?php if (isset($_SESSION['user_type']) && strtolower(trim($_SESSION['user_type'])) === 'admin'): ?>
+                <a href="admin.php" style="color: #4f46e5; font-weight: 800;">Admin Panel</a>
+            <?php endif; ?>
             <?php if (isset($_SESSION['isLogged_in']) && $_SESSION['isLogged_in'] === true): ?>
                 <span class="user-greeting">Hi, <?php echo htmlspecialchars($_SESSION['user_name'] ?? 'User'); ?></span>
                 <a href="logout.php" class="nav-btn-outline">Logout</a>

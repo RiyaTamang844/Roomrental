@@ -39,30 +39,22 @@ if ($featured_res) {
 
      
         <nav class="nav-links">
-
-    <a href="index.php">Home</a>
-
-    <a href="room.php" class="active">Find Rooms</a>
-
-    <a href="addroom.php">Add Room</a>
-
-    <a href="update.php">Manage Rooms</a>
-
-    <a href="mybookings.php">My Bookings</a>
-
-    <?php if (isset($_SESSION['isLogged_in']) && $_SESSION['isLogged_in'] === true): ?>
-
-        <span class="user-greeting">
-            Hi, <?php echo htmlspecialchars($_SESSION['user_name'] ?? 'User'); ?>
-        </span>
-
-        <a href="logout.php" class="nav-btn-outline">
-            Logout
-        </a>
-
-    <?php endif; ?>
-
-</nav>
+            <a href="index.php" class="active">Home</a>
+            <a href="room.php">Find Rooms</a>
+            <a href="addroom.php">Add Room</a>
+            <a href="update.php">Manage Rooms</a>
+            <a href="mybookings.php">My Bookings</a>
+            <?php if (isset($_SESSION['user_type']) && strtolower(trim($_SESSION['user_type'])) === 'admin'): ?>
+                <a href="admin.php" style="color: #4f46e5; font-weight: 800;">Admin Panel</a>
+            <?php endif; ?>
+            <?php if (isset($_SESSION['isLogged_in']) && $_SESSION['isLogged_in'] === true): ?>
+                <span class="user-greeting">Hi, <?php echo htmlspecialchars($_SESSION['user_name'] ?? 'User'); ?></span>
+                <a href="logout.php" class="nav-btn-outline">Logout</a>
+            <?php else: ?>
+                <a href="login.php" class="nav-btn-outline">Login</a>
+                <a href="signup.php" class="nav-btn-primary">Sign Up</a>
+            <?php endif; ?>
+        </nav>
         </div>
     </header>
 
