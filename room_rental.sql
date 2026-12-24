@@ -5,6 +5,8 @@ CREATE DATABASE IF NOT EXISTS `room_rental`;
 USE `room_rental`;
 
 SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS `notifications`;
+DROP TABLE IF EXISTS `bookings`;
 DROP TABLE IF EXISTS `image`;
 DROP TABLE IF EXISTS `roomdetails`;
 DROP TABLE IF EXISTS `users`;
@@ -19,7 +21,7 @@ CREATE TABLE `users` (
   `Full_Name` VARCHAR(100) NOT NULL,
   `Email` VARCHAR(100) NOT NULL,
   `password` VARCHAR(255) NOT NULL,
-  `User_Type` VARCHAR(50) NOT NULL DEFAULT 'Room Owner',
+  `User_Type` VARCHAR(50) NOT NULL DEFAULT 'User',
   `Registration_Date` DATE NOT NULL,
   `Profile_Image` VARCHAR(255) DEFAULT NULL,
   `Gender` ENUM('Male','Female','Other') DEFAULT NULL,
@@ -32,8 +34,8 @@ CREATE TABLE `users` (
 
 -- Dumping data for table `users`
 INSERT INTO `users` (`User_ID`, `Full_Name`, `Email`, `password`, `User_Type`, `Registration_Date`, `Profile_Image`, `Gender`, `DOB`, `Account_Status`, `Phone`) VALUES
-(1, 'Riya Tamang', 'tamangriya720@gmail.com', '12345678', 'Room Owner', '2026-07-31', NULL, 'Female', '2002-05-15', 'Active', '+977-9803114478'),
-(2, 'Anita Yolmo', 'anita.yolmo@gmail.com', '12345678', 'Room Owner', '2026-06-10', NULL, 'Female', '1995-09-20', 'Active', '+977-9841234567');
+(1, 'Riya Tamang', 'tamangriya720@gmail.com', '12345678', 'User', '2026-07-31', NULL, 'Female', '2002-05-15', 'Active', '+977-9803114478'),
+(2, 'Anita Yolmo', 'anita.yolmo@gmail.com', '12345678', 'User', '2026-06-10', NULL, 'Female', '1995-09-20', 'Active', '+977-9841234567');
 
 -- --------------------------------------------------------
 -- Table structure for table `roomdetails`
@@ -120,6 +122,28 @@ CREATE TABLE `bookings` (
   KEY `User_ID` (`User_ID`),
   CONSTRAINT `fk_booking_room` FOREIGN KEY (`RoomID`) REFERENCES `roomdetails` (`RoomID`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_booking_user` FOREIGN KEY (`User_ID`) REFERENCES `users` (`User_ID`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+-- Table structure for table `notifications`
+-- --------------------------------------------------------
+
+CREATE TABLE `notifications` (
+  `NotificationID` INT(11) NOT NULL AUTO_INCREMENT,
+  `User_ID` INT(11) NOT NULL,
+  `BookingID` INT(11) DEFAULT NULL,
+  `RoomID` INT(11) DEFAULT NULL,
+  `Title` VARCHAR(150) NOT NULL,
+  `Message` TEXT NOT NULL,
+  `Type` VARCHAR(40) NOT NULL DEFAULT 'info',
+  `IsRead` TINYINT(1) NOT NULL DEFAULT 0,
+  `CreatedAt` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`NotificationID`),
+  KEY `User_ID` (`User_ID`),
+  KEY `BookingID` (`BookingID`),
+  CONSTRAINT `fk_notification_user` FOREIGN KEY (`User_ID`) REFERENCES `users` (`User_ID`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_notification_booking` FOREIGN KEY (`BookingID`) REFERENCES `bookings` (`BookingID`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_notification_room` FOREIGN KEY (`RoomID`) REFERENCES `roomdetails` (`RoomID`) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- Sample Admin User Seed

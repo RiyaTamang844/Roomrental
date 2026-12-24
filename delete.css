@@ -1,561 +1,284 @@
-* {
-    margin: 0;
-
-    padding: 0;
-
-    box-sizing: border-box;
-}
-
-
-body {
-    font-family: "Lato", sans-serif;
-
-    background: #f6f8fc;
-
-    color: #263858;
-}
-
-
-
-
-.header {
-    height: 74px;
-
-    background: white;
-
-    display: flex;
-
-    align-items: center;
-
-    justify-content: space-between;
-
-    padding: 0 12%;
-
-    border-bottom: 1px solid #eeeeee;
-}
-
-
-.logo {
-    display: flex;
-
-    align-items: center;
-
-    font-size: 24px;
-
-    font-weight: 800;
-}
-
-
-.logo-icon {
-    color: #5147e8;
-
-    font-size: 32px;
-
-    margin-right: 8px;
-}
-
-
-.logo-room {
-    color: #5147e8;
-}
-
-
-.logo-finder {
-    color: #f29a00;
-
-    margin-left: 6px;
-}
-
-
-
-
-.navigation {
-    display: flex;
-
-    gap: 10px;
-}
-
-
-.navigation a {
-    text-decoration: none;
-
-    color: #65748e;
-
-    padding: 15px 17px;
-
-    border-radius: 10px;
-
-    font-weight: 600;
-}
-
-
-.navigation a:hover,
-.navigation a.active {
-    color: #5147e8;
-
-    background: #eef0ff;
-}
-
-
-
+/* Delete Room Page (Editorial Redesign) */
 .page {
-    width: 800px;
-
-    max-width: 92%;
-
-    margin: 45px auto 70px;
+    width: 780px;
+    max-width: 94%;
+    margin: 40px auto 76px;
+    flex: 1;
 }
-
 
 .page-heading {
     display: flex;
-
     justify-content: space-between;
-
-    align-items: center;
-
-    margin-bottom: 25px;
+    align-items: flex-end;
+    gap: 16px;
+    margin-bottom: 26px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--rule);
+    flex-wrap: wrap;
 }
-
 
 .page-heading h1 {
     font-size: 32px;
-
-    color: #1e2f4d;
-
-    margin-bottom: 7px;
-}
-
-
-.page-heading p {
-    color: #70809a;
-}
-
-
-.back-btn {
-    text-decoration: none;
-
-    color: #5147e8;
-
-    border: 1px solid #5147e8;
-
-    padding: 11px 18px;
-
-    border-radius: 10px;
-
-    font-weight: 700;
-
-    background: white;
-}
-
-
-
-
-.delete-card {
-    background: white;
-
-    border-radius: 20px;
-
-    padding: 35px;
-
-    text-align: center;
-
-    border: 1px solid #edf0f6;
-
-    box-shadow: 0 10px 35px rgba(44, 55, 90, 0.08);
-}
-
-
-
-.warning-icon {
-    width: 65px;
-
-    height: 65px;
-
-    margin: 0 auto 15px;
-
-    border-radius: 50%;
-
-    background: #fff1ed;
-
-    color: #e65336;
-
-    display: flex;
-
-    align-items: center;
-
-    justify-content: center;
-
-    font-size: 30px;
-
-    font-weight: 900;
-}
-
-
-.delete-card h2 {
-    font-size: 24px;
-
-    color: #263858;
-
-    margin-bottom: 10px;
-}
-
-
-.warning-text {
-    color: #7d899d;
-
-    line-height: 1.6;
-
-    margin-bottom: 28px;
-}
-
-
-
-
-.room-id {
-    text-align: left;
-
-    margin-bottom: 25px;
-}
-
-
-.room-id label {
-    display: block;
-
-    font-size: 14px;
-
-    font-weight: 700;
-
-    color: #43516a;
-
-    margin-bottom: 8px;
-}
-
-
-.id-row {
-    display: flex;
-
-    gap: 10px;
-}
-
-
-.id-row input {
-    flex: 1;
-
-    height: 46px;
-
-    border: 1px solid #dce2ec;
-
-    border-radius: 9px;
-
-    padding: 0 14px;
-
-    font-size: 15px;
-
-    outline: none;
-}
-
-
-.id-row input:focus {
-    border-color: #5147e8;
-
-    box-shadow: 0 0 0 3px rgba(81, 71, 232, 0.08);
-}
-
-
-.load-btn {
-    border: none;
-
-    background: #5147e8;
-
-    color: white;
-
-    border-radius: 9px;
-
-    padding: 0 22px;
-
-    font-weight: 700;
-
-    cursor: pointer;
-}
-
-
-
-
-.room-preview {
-    display: flex;
-
-    text-align: left;
-
-    gap: 20px;
-
-    padding: 20px;
-
-    border: 1px solid #e4e8f0;
-
-    border-radius: 14px;
-
-    background: #fafbfe;
-
-    margin-bottom: 20px;
-}
-
-
-.room-image {
-    width: 160px;
-
-    height: 135px;
-
-    flex-shrink: 0;
-
-    border-radius: 12px;
-
-    background: #ded7ff;
-
-    display: flex;
-
-    align-items: center;
-
-    justify-content: center;
-
-    font-size: 48px;
-}
-
-
-.room-info {
-    flex: 1;
-
-    position: relative;
-}
-
-
-.status {
-    display: inline-block;
-
-    color: #008b63;
-
-    background: #d9faee;
-
-    padding: 5px 10px;
-
-    border-radius: 20px;
-
-    font-size: 12px;
-
-    font-weight: 700;
-
-    margin-bottom: 9px;
-}
-
-
-.room-info h3 {
-    font-size: 19px;
-
-    color: #263858;
-
-    margin-bottom: 9px;
-}
-
-
-.room-info p {
-    color: #728098;
-
-    margin-bottom: 8px;
-}
-
-
-.rent {
-    font-size: 18px;
-
-    color: #5147e8 !important;
-
-    font-weight: 800;
-}
-
-
-.rent span {
-    color: #8490a3;
-
-    font-size: 13px;
-
     font-weight: 500;
 }
 
-
-.room-type {
-    position: absolute;
-
-    right: 0;
-
-    top: 0;
-
-    background: #505269;
-
-    color: white;
-
-    padding: 7px 12px;
-
-    border-radius: 20px;
-
-    font-size: 12px;
-
-    font-weight: 700;
+.page-heading p {
+    color: var(--ink-muted);
+    font-size: 14.5px;
+    margin-top: 4px;
 }
 
-
-
-
-.confirmation {
-    display: flex;
-
+.back-btn {
+    display: inline-flex;
     align-items: center;
-
-    gap: 13px;
-
-    text-align: left;
-
-    background: #fff7f5;
-
-    border: 1px solid #ffd9d1;
-
-    border-radius: 12px;
-
-    padding: 15px;
-
-    margin-bottom: 25px;
+    gap: 6px;
+    height: 40px;
+    padding: 0 16px;
+    text-decoration: none;
+    color: var(--ink);
+    border: 1.5px solid var(--rule);
+    border-radius: var(--radius-sm);
+    font-weight: 600;
+    font-size: 13.5px;
+    background: var(--surface);
 }
 
+.back-btn:hover {
+    border-color: var(--olive);
+    color: var(--olive);
+}
 
-.confirmation-icon {
-    width: 32px;
+.delete-card {
+    background: var(--surface);
+    border-radius: var(--radius-lg);
+    padding: 36px;
+    text-align: center;
+    border: 1px solid var(--rule);
+    border-top: 4px solid var(--danger);
+    box-shadow: var(--shadow-card);
+}
 
-    height: 32px;
-
-    flex-shrink: 0;
-
+.warning-icon {
+    width: 56px;
+    height: 56px;
+    margin: 0 auto 14px;
     border-radius: 50%;
-
-    background: #e65336;
-
-    color: white;
-
+    background: var(--danger-bg);
+    color: var(--danger);
     display: flex;
-
     align-items: center;
-
     justify-content: center;
-
-    font-weight: 900;
 }
 
+.delete-card h2 {
+    font-size: 24px;
+    margin-bottom: 8px;
+}
 
-.confirmation strong {
-    color: #7c3428;
+.warning-text {
+    color: var(--ink-muted);
+    line-height: 1.6;
+    font-size: 14.5px;
+    margin-bottom: 26px;
+}
 
+.room-id {
+    text-align: left;
+    margin-bottom: 22px;
+}
+
+.room-id label {
     display: block;
-
-    margin-bottom: 4px;
-}
-
-
-.confirmation p {
-    color: #a36c63;
-
-    font-size: 13px;
-}
-
-
-
-
-.delete-buttons {
-    display: flex;
-
-    justify-content: center;
-
-    gap: 12px;
-}
-
-
-.cancel-btn,
-.delete-btn {
-    padding: 13px 25px;
-
-    border-radius: 10px;
-
-    font-size: 15px;
-
+    font-size: 11px;
     font-weight: 700;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 8px;
+}
 
+.id-row {
+    display: flex;
+    gap: 10px;
+}
+
+.id-row select {
+    flex: 1;
+    height: 44px;
+    padding: 0 13px;
+    border-radius: var(--radius-xs);
+    border: 1.5px solid var(--rule);
+    background: var(--surface-warm);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    color: var(--ink);
+    outline: none;
+}
+
+.load-btn {
+    border: none;
+    height: 44px;
+    background: var(--olive);
+    color: #ffffff;
+    border-radius: var(--radius-xs);
+    padding: 0 22px;
+    font-family: var(--font-sans);
+    font-weight: 700;
+    font-size: 14px;
     cursor: pointer;
 }
 
+.load-btn:hover {
+    background: var(--olive-700);
+}
+
+.room-preview {
+    display: flex;
+    text-align: left;
+    gap: 18px;
+    padding: 18px;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-md);
+    background: var(--surface-warm);
+    margin-bottom: 20px;
+}
+
+.room-image {
+    width: 150px;
+    height: 120px;
+    flex-shrink: 0;
+    border-radius: var(--radius-sm);
+    background-size: cover;
+    background-position: center;
+    background-color: var(--rule-soft);
+}
+
+.room-info {
+    flex: 1;
+    position: relative;
+}
+
+.room-info h3 {
+    font-size: 19px;
+    margin: 8px 0 5px;
+}
+
+.room-info p {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--ink-muted);
+    font-size: 13.5px;
+    margin-bottom: 6px;
+}
+
+.rent {
+    font-size: 18px;
+    color: var(--olive) !important;
+    font-weight: 700;
+}
+
+.room-type {
+    position: absolute;
+    right: 0;
+    top: 0;
+    background: var(--olive-900);
+    color: var(--sun);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.confirmation {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    text-align: left;
+    background: var(--danger-bg);
+    border: 1px solid var(--danger-border);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    margin-bottom: 22px;
+}
+
+.confirmation-icon {
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--danger);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 14px;
+}
+
+.confirmation strong {
+    color: #7c1f16;
+    display: block;
+    font-size: 14px;
+}
+
+.confirmation p {
+    color: var(--danger);
+    font-size: 13px;
+}
+
+.delete-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+}
+
+.cancel-btn,
+.delete-btn {
+    display: inline-flex;
+    align-items: center;
+    height: 44px;
+    padding: 0 22px;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    border: none;
+}
 
 .cancel-btn {
-    text-decoration: none;
-
-    background: #f0f2f6;
-
-    color: #65748c;
+    background: var(--rule-soft);
+    color: var(--ink-soft);
 }
-
 
 .delete-btn {
-    border: none;
-
-    background: #e65336;
-
-    color: white;
-
-    box-shadow: 0 6px 15px rgba(230, 83, 54, 0.2);
+    background: var(--danger);
+    color: #ffffff;
 }
-
 
 .delete-btn:hover {
-    background: #d8452a;
+    background: #8a2015;
 }
 
-
-
-
-@media (max-width: 700px) {
-
-    .header {
-        padding: 0 5%;
-    }
-
-    .navigation a {
-        padding: 8px;
-    }
-
-    .page-heading {
-        flex-direction: column;
-
-        align-items: flex-start;
-
-        gap: 15px;
-    }
-
+@media (max-width: 680px) {
     .room-preview {
         flex-direction: column;
     }
 
     .room-image {
         width: 100%;
+        height: 170px;
     }
 
     .room-type {
         position: static;
-
         display: inline-block;
-
-        margin-top: 5px;
+        margin-top: 6px;
     }
 
     .id-row {
         flex-direction: column;
-    }
-
-    .load-btn {
-        height: 44px;
     }
 }

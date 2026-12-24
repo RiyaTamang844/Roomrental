@@ -8,14 +8,16 @@ if (!isset($_GET['room_id']) || empty($_GET['room_id'])) {
 }
 
 $room_id = (int)$_GET['room_id'];
+$currentUserId = (int)($_SESSION['user_id'] ?? 0);
 
-
-$sql = "SELECT r.*, u.Full_Name AS LandlordName, u.Email AS LandlordEmail, u.Phone AS LandlordPhone, u.Registration_Date AS LandlordJoined
+$sql = "SELECT r.*, u.Full_Name AS OwnerName, u.Email AS OwnerEmail, u.Phone AS OwnerPhone, u.Registration_Date AS OwnerJoined
         FROM roomdetails r
         LEFT JOIN users u ON r.User_ID = u.User_ID
-        WHERE r.RoomID = $room_id";
-
-$res = mysqli_query($conn, $sql);
+        WHERE r.RoomID = ?";
+$stmt = mysqli_prepare($conn, $sql);
+mysqli_stmt_bind_param($stmt, "i", $room_id);
+mysqli_stmt_execute($stmt);
+$res = mysqli_stmt_get_result($stmt);
 
 if (!$res || mysqli_num_rows($res) === 0) {
     header("Location: room.php");
@@ -23,10 +25,12 @@ if (!$res || mysqli_num_rows($res) === 0) {
 }
 
 $room = mysqli_fetch_assoc($res);
+mysqli_stmt_close($stmt);
 
-
-$img_sql = "SELECT Imageurl FROM image WHERE RoomID = $room_id";
-$img_res = mysqli_query($conn, $img_sql);
+$img_stmt = mysqli_prepare($conn, "SELECT Imageurl FROM image WHERE RoomID = ?");
+mysqli_stmt_bind_param($img_stmt, "i", $room_id);
+mysqli_stmt_execute($img_stmt);
+$img_res = mysqli_stmt_get_result($img_stmt);
 $images = [];
 if ($img_res) {
     while ($img_row = mysqli_fetch_assoc($img_res)) {
@@ -35,12 +39,37 @@ if ($img_res) {
         }
     }
 }
+mysqli_stmt_close($img_stmt);
 
 if (empty($images)) {
-    $images[] = 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80';
+    $images[] = 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1000&q=85';
 }
 
-$isAvailable = strtolower($room['Available']) === 'yes';
+$hasApprovedBooking = roomHasApprovedBooking($conn, $room_id);
+$isAvailable = (strtolower(trim($room['Available'])) === 'yes') && !$hasApprovedBooking;
+$isOwner = $currentUserId > 0 && (int)($room['User_ID'] ?? 0) === $currentUserId;
+
+$hasPendingBooking = false;
+if ($currentUserId > 0 && !$isOwner) {
+    $pStmt = mysqli_prepare($conn, "SELECT COUNT(*) AS cnt FROM bookings WHERE RoomID = ? AND User_ID = ? AND LOWER(TRIM(Status)) = 'pending'");
+    mysqli_stmt_bind_param($pStmt, "ii", $room_id, $currentUserId);
+    mysqli_stmt_execute($pStmt);
+    $pRes = mysqli_stmt_get_result($pStmt);
+    $hasPendingBooking = ((int)(mysqli_fetch_assoc($pRes)['cnt'] ?? 0)) > 0;
+    mysqli_stmt_close($pStmt);
+}
+
+$floorNum = (int)$room['Floor'];
+$floorSuffix = 'th';
+if ($floorNum % 100 < 11 || $floorNum % 100 > 13) {
+    $floorSuffix = match ($floorNum % 10) {
+        1 => 'st',
+        2 => 'nd',
+        3 => 'rd',
+        default => 'th'
+    };
+}
+$activePage = 'view.php';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -52,171 +81,118 @@ $isAvailable = strtolower($room['Available']) === 'yes';
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400&family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="style.css" />
-    <link rel="stylesheet" href="view.css">
-    <style>
-    a.btn-book-room {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-
-        width: 100% !important;
-        min-height: 58px !important;
-        padding: 14px 20px !important;
-        margin: 20px 0 12px 0 !important;
-
-        background-color: #4f46e5 !important;
-        color: white !important;
-
-        border: none !important;
-        border-radius: 12px !important;
-
-        font-family: 'Plus Jakarta Sans', sans-serif !important;
-        font-size: 16px !important;
-        font-weight: 800 !important;
-
-        text-decoration: none !important;
-        box-sizing: border-box !important;
-        cursor: pointer !important;
-
-        transition: background-color 0.2s ease,
-                    transform 0.2s ease !important;
-    }
-
-    a.btn-book-room:hover {
-        background-color: #4338ca !important;
-        color: white !important;
-        text-decoration: none !important;
-        transform: translateY(-2px);
-    }
-
-    button.btn-book-room {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-
-        width: 100% !important;
-        min-height: 58px !important;
-        padding: 14px 20px !important;
-        margin: 20px 0 12px 0 !important;
-
-        background-color: #d1d5db !important;
-        color: #6b7280 !important;
-
-        border: none !important;
-        border-radius: 12px !important;
-        font-weight: 800 !important;
-        cursor: not-allowed !important;
-    }
-</style>
-    
+    <link rel="stylesheet" href="style.css?v=<?php echo @filemtime('style.css'); ?>" />
+    <link rel="stylesheet" href="view.css?v=<?php echo @filemtime('view.css'); ?>">
 </head>
 
 <body>
-  
-    <header class="navbar">
-        <div class="nav-container">
-            <a href="index.php" class="logo">
-                <span class="logo-room">RoomMate</span>
-                <span class="logo-finder">Finder</span>
-            </a>
 
-            <nav class="nav-links">
-                <a href="index.php">Home</a>
-                <a href="room.php" class="active">Find Rooms</a>
-                <a href="addroom.php">Add Room</a>
-                <a href="update.php">Manage Rooms</a>
-                <a href="mybookings.php">My Bookings</a>
-                <?php if (isset($_SESSION['user_type']) && strtolower(trim($_SESSION['user_type'])) === 'admin'): ?>
-                    <a href="admin.php" style="color: #4f46e5; font-weight: 800;">Admin Panel</a>
-                <?php endif; ?>
-                <?php if (isset($_SESSION['isLogged_in']) && $_SESSION['isLogged_in'] === true): ?>
-                    <span class="user-greeting">Hi, <?php echo htmlspecialchars($_SESSION['user_name'] ?? 'User'); ?></span>
-                    <a href="logout.php" class="nav-btn-outline">Logout</a>
-                <?php else: ?>
-                    <a href="login.php" class="nav-btn-outline">Login</a>
-                    <a href="signup.php" class="nav-btn-primary">Sign Up</a>
-                <?php endif; ?>
-            </nav>
-        </div>
-    </header>
+    <?php include 'navbar.php'; ?>
 
     <div class="view-page-container">
-        <a href="room.php" class="back-link">← Back to Room Search</a>
+        <a href="room.php" class="back-link">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="19" y1="12" x2="5" y2="12"></line>
+                <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+            <span>Back to Explore</span>
+        </a>
+
+        <div class="gallery-mosaic <?php echo count($images) > 1 ? 'has-thumbs' : ''; ?>">
+            <div class="main-image-box">
+                <img id="mainImage" src="<?php echo htmlspecialchars($images[0]); ?>" alt="<?php echo htmlspecialchars($room['Title']); ?>" />
+                <span class="badge <?php echo $isAvailable ? 'badge-avail' : 'badge-occupied'; ?>">
+                    <?php echo $isAvailable ? 'Available' : 'Booked / Unavailable'; ?>
+                </span>
+            </div>
+
+            <?php if (count($images) > 1): ?>
+                <div class="thumbnail-strip">
+                    <?php foreach ($images as $idx => $img): ?>
+                        <img src="<?php echo htmlspecialchars($img); ?>" class="thumb-img <?php echo $idx === 0 ? 'active' : ''; ?>" onclick="document.getElementById('mainImage').src = this.src; document.querySelectorAll('.thumb-img').forEach(t=>t.classList.remove('active')); this.classList.add('active');" alt="Room photo <?php echo $idx + 1; ?>" />
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+        </div>
 
         <div class="view-grid">
-          
-            <div class="left-details">
-        
-                <div class="gallery-wrapper">
-                    <div class="main-image-box">
-                        <img id="mainImage" src="<?php echo htmlspecialchars($images[0]); ?>" alt="<?php echo htmlspecialchars($room['Title']); ?>" />
-                        <span class="badge <?php echo $isAvailable ? 'badge-avail' : 'badge-occupied'; ?>">
-                            <?php echo $isAvailable ? '● Available' : '● Occupied'; ?>
-                        </span>
-                    </div>
-
-                    <?php if (count($images) > 1): ?>
-                        <div class="thumbnail-strip">
-                            <?php foreach ($images as $idx => $img): ?>
-                                <img src="<?php echo htmlspecialchars($img); ?>" class="thumb-img <?php echo $idx === 0 ? 'active' : ''; ?>" onclick="document.getElementById('mainImage').src = this.src; document.querySelectorAll('.thumb-img').forEach(t=>t.classList.remove('active')); this.classList.add('active');" alt="Thumbnail" />
-                            <?php endforeach; ?>
-                        </div>
+            <div>
+                <div class="title-header">
+                    <div class="eyebrow"><?php echo htmlspecialchars($room['RoomType'] . ' - ' . $room['District']); ?></div>
+                    <h1><?php echo htmlspecialchars($room['Title']); ?></h1>
+                    <p class="location-text">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                            <circle cx="12" cy="10" r="3"></circle>
+                        </svg>
+                        <span><?php echo htmlspecialchars($room['Localarea'] . ', ' . $room['District']); ?></span>
+                    </p>
+                    <?php if (!empty($room['Nearestlandmark'])): ?>
+                        <p class="landmark-text">Nearest landmark: <?php echo htmlspecialchars($room['Nearestlandmark']); ?></p>
                     <?php endif; ?>
                 </div>
 
-                <div class="detail-card">
-                    <div class="title-header">
-                        <h2><?php echo htmlspecialchars($room['Title']); ?></h2>
-                        <p class="location-text"> <?php echo htmlspecialchars($room['Localarea'] . ', ' . $room['District']); ?></p>
-                        <?php if (!empty($room['Nearestlandmark'])): ?>
-                            <p class="landmark-text">Landmark: <?php echo htmlspecialchars($room['Nearestlandmark']); ?></p>
-                        <?php endif; ?>
-                    </div>
+                <div class="section-block">
+                    <h3>About this space</h3>
+                    <p class="description-text"><?php echo nl2br(htmlspecialchars($room['Description'])); ?></p>
+                </div>
 
-                    <div class="section-block">
-                        <h3>Description</h3>
-                        <p class="description-text">
-                            <?php echo nl2br(htmlspecialchars($room['Description'])); ?>
-                        </p>
-                    </div>
-
-                    <div class="section-block">
-                        <h3>Facilities Available</h3>
-                        <div class="facility-chips">
-                            <?php 
-                                $feat = array_filter(array_map('trim', explode(',', $room['Facilities'])));
-                                foreach ($feat as $f):
-                            ?>
-                                <span class="facility-chip">✓ <?php echo htmlspecialchars($f); ?></span>
-                            <?php endforeach; ?>
-                        </div>
-                    </div>
-
-                    <div class="section-block landlord-card">
-                        <h3>Property Owner Details</h3>
-                        <div class="landlord-info">
-                            <div class="landlord-avatar">
-                                <?php 
-                                    $name = $room['LandlordName'] ?? 'Owner';
-                                    $initials = strtoupper(substr($name, 0, 2));
-                                    echo $initials;
-                                ?>
+                <div class="section-block">
+                    <h3>Included amenities</h3>
+                    <div class="facility-grid">
+                        <?php
+                            $feat = array_filter(array_map('trim', explode(',', $room['Facilities'])));
+                            foreach ($feat as $f):
+                        ?>
+                            <div class="facility-chip">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <polyline points="20 6 9 17 4 12"></polyline>
+                                </svg>
+                                <span><?php echo htmlspecialchars($f); ?></span>
                             </div>
-                            <div class="landlord-text">
-                                <h4><?php echo htmlspecialchars($name); ?></h4>
-                                <p>Member since: <?php echo !empty($room['LandlordJoined']) ? date('M Y', strtotime($room['LandlordJoined'])) : '2026'; ?></p>
-                                <p class="contact-info"> <?php echo htmlspecialchars($room['LandlordPhone'] ?? '+977-9803114478'); ?></p>
-                                <p class="contact-info"> <?php echo htmlspecialchars($room['LandlordEmail'] ?? 'contact@roommate.com'); ?></p>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+
+                <div class="section-block">
+                    <h3>Listed by</h3>
+                    <div class="host-card">
+                        <div class="landlord-avatar">
+                            <?php
+                                $name = $room['OwnerName'] ?? 'User';
+                                echo htmlspecialchars(strtoupper(substr($name, 0, 2)));
+                            ?>
+                        </div>
+                        <div class="landlord-text">
+                            <h4><?php echo htmlspecialchars($name); ?></h4>
+                            <p class="member-meta">Member since <?php echo !empty($room['OwnerJoined']) ? date('M Y', strtotime($room['OwnerJoined'])) : '2026'; ?></p>
+                            <div class="landlord-contacts">
+                                <?php if (!empty($room['OwnerPhone'])): ?>
+                                    <a href="tel:<?php echo htmlspecialchars($room['OwnerPhone']); ?>" class="contact-info">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                                        </svg>
+                                        <span><?php echo htmlspecialchars($room['OwnerPhone']); ?></span>
+                                    </a>
+                                <?php endif; ?>
+                                <?php if (!empty($room['OwnerEmail'])): ?>
+                                    <a href="mailto:<?php echo htmlspecialchars($room['OwnerEmail']); ?>" class="contact-info">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                                            <polyline points="22,6 12,13 2,6"></polyline>
+                                        </svg>
+                                        <span><?php echo htmlspecialchars($room['OwnerEmail']); ?></span>
+                                    </a>
+                                <?php endif; ?>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <div class="right-sidebar">
+            <aside>
                 <div class="pricing-card">
                     <div class="rent-display">
                         <span class="currency">Rs.</span>
@@ -226,16 +202,16 @@ $isAvailable = strtolower($room['Available']) === 'yes';
 
                     <div class="spec-table">
                         <div class="spec-row">
-                            <span class="spec-label">Room Type</span>
+                            <span class="spec-label">Space Type</span>
                             <span class="spec-value"><?php echo htmlspecialchars($room['RoomType']); ?></span>
                         </div>
                         <div class="spec-row">
-                            <span class="spec-label">Approx Size</span>
+                            <span class="spec-label">Floor Area</span>
                             <span class="spec-value"><?php echo (int)$room['Size']; ?> sq ft</span>
                         </div>
                         <div class="spec-row">
                             <span class="spec-label">Floor Level</span>
-                            <span class="spec-value"><?php echo (int)$room['Floor']; ?><?php echo ($room['Floor'] == 1) ? 'st' : (($room['Floor'] == 2) ? 'nd' : (($room['Floor'] == 3) ? 'rd' : 'th')); ?> Floor</span>
+                            <span class="spec-value"><?php echo $floorNum . $floorSuffix; ?> Floor</span>
                         </div>
                         <div class="spec-row">
                             <span class="spec-label">Security Deposit</span>
@@ -247,22 +223,30 @@ $isAvailable = strtolower($room['Available']) === 'yes';
                         </div>
                     </div>
 
-                    <a href="tel:<?php echo htmlspecialchars($room['LandlordPhone'] ?? '+9779803114478'); ?>" class="btn-primary-contact">
-                         Call Landlord Now
-                    </a>
-
-                    <?php if ($isAvailable): ?>
-                        <a href="book.php?room_id=<?php echo $room_id; ?>" class="btn-book-room">
-                             Book This Room
-                        </a>
-                       <?php else: ?>
-                            <button type="button" class="btn-book-room" disabled>
-                                Room Not Available
-                            </button>
+                    <?php if ($isOwner): ?>
+                        <a href="update.php?room_id=<?php echo $room_id; ?>" class="btn-manage-room">Manage This Listing</a>
+                        <a href="notifications.php" class="btn-primary-contact">View Booking Requests</a>
+                    <?php elseif (!$isAvailable): ?>
+                        <button type="button" class="btn-book-room btn-book-disabled" disabled>Room Not Available</button>
+                        <div class="status-note occupied">
+                            This room has already been booked or marked unavailable and is no longer accepting requests.
+                        </div>
+                    <?php elseif ($hasPendingBooking): ?>
+                        <a href="mybookings.php" class="btn-manage-room">Booking Request Pending</a>
+                        <div class="status-note pending">
+                            Your booking request is awaiting owner approval. You will be alerted once they respond.
+                        </div>
+                    <?php else: ?>
+                        <a href="book.php?room_id=<?php echo $room_id; ?>" class="btn-book-room">Request to Book</a>
+                        <?php if (!empty($room['OwnerPhone'])): ?>
+                            <a href="tel:<?php echo htmlspecialchars($room['OwnerPhone']); ?>" class="btn-primary-contact">Call Owner Directly</a>
                         <?php endif; ?>
+                    <?php endif; ?>
                 </div>
-            </div>
+            </aside>
         </div>
     </div>
+
+    <?php include 'footer.php'; ?>
 </body>
 </html>
