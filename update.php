@@ -5,6 +5,11 @@ include_once 'authGuard.php';
 $userId = (int)($_SESSION['user_id'] ?? 0);
 $isAdmin = isAdminSession();
 
+if ($isAdmin) {
+    header("Location: admin.php");
+    exit();
+}
+
 $message = "";
 $messageType = "";
 
@@ -18,10 +23,37 @@ if (isset($_POST['load_room_id']) && !empty($_POST['search_room_id'])) {
     $roomId = (int)$_POST['search_room_id'];
 }
 
+// Quick toggle availability for own room
+if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['toggle_room_id'])) {
+    $toggleId = (int)$_POST['toggle_room_id'];
+    $ownStmt = mysqli_prepare($conn, "SELECT User_ID, Available FROM roomdetails WHERE RoomID = ?");
+    mysqli_stmt_bind_param($ownStmt, "i", $toggleId);
+    mysqli_stmt_execute($ownStmt);
+    $ownRes = mysqli_stmt_get_result($ownStmt);
+    $ownRow = $ownRes ? mysqli_fetch_assoc($ownRes) : null;
+    mysqli_stmt_close($ownStmt);
+
+    if (!$ownRow || (int)$ownRow['User_ID'] !== $userId) {
+        $message = "You are not authorized to update this room.";
+        $messageType = "error";
+    } elseif (roomHasApprovedBooking($conn, $toggleId)) {
+        $message = "This room already has an approved booking and cannot be re-opened.";
+        $messageType = "error";
+    } else {
+        $newAvail = strtolower(trim($ownRow['Available'])) === 'yes' ? 'no' : 'yes';
+        $tStmt = mysqli_prepare($conn, "UPDATE roomdetails SET Available = ? WHERE RoomID = ? AND User_ID = ?");
+        mysqli_stmt_bind_param($tStmt, "sii", $newAvail, $toggleId, $userId);
+        if (mysqli_stmt_execute($tStmt)) {
+            $message = "Room #$toggleId marked as " . ($newAvail === 'yes' ? 'Open' : 'Occupied') . ".";
+            $messageType = "success";
+        }
+        mysqli_stmt_close($tStmt);
+    }
+}
+
 if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['submit_update_room'])) {
     $roomId = (int)($_POST['RoomID'] ?? 0);
 
-    // Ownership check
     $ownStmt = mysqli_prepare($conn, "SELECT User_ID FROM roomdetails WHERE RoomID = ?");
     mysqli_stmt_bind_param($ownStmt, "i", $roomId);
     mysqli_stmt_execute($ownStmt);
@@ -29,7 +61,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['submit_update_room'])
     $ownRow = $ownRes ? mysqli_fetch_assoc($ownRes) : null;
     mysqli_stmt_close($ownStmt);
 
-    if (!$ownRow || (!$isAdmin && (int)$ownRow['User_ID'] !== $userId)) {
+    if (!$ownRow || (int)$ownRow['User_ID'] !== $userId) {
         $message = "You are not authorized to edit this room listing.";
         $messageType = "error";
         $roomId = 0;
@@ -63,11 +95,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['submit_update_room'])
             $conn,
             "UPDATE roomdetails
              SET Title = ?, Localarea = ?, District = ?, Nearestlandmark = ?, Rent = ?, RoomType = ?, Available = ?, Description = ?, Size = ?, Floor = ?, Securitydeposit = ?, Facilities = ?
-             WHERE RoomID = ?"
+             WHERE RoomID = ? AND User_ID = ?"
         );
         mysqli_stmt_bind_param(
             $updStmt,
-            "ssssisssiiisi",
+            "ssssisssiiisii",
             $title,
             $localarea,
             $district,
@@ -80,7 +112,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['submit_update_room'])
             $floor,
             $securityDeposit,
             $facilitiesStr,
-            $roomId
+            $roomId,
+            $userId
         );
 
         if (mysqli_stmt_execute($updStmt)) {
@@ -135,13 +168,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['submit_update_room'])
 $roomData = null;
 $currentImage = "";
 if ($roomId > 0) {
-    if ($isAdmin) {
-        $stmt = mysqli_prepare($conn, "SELECT r.*, (SELECT Imageurl FROM image WHERE RoomID = r.RoomID LIMIT 1) AS Imageurl FROM roomdetails r WHERE r.RoomID = ?");
-        mysqli_stmt_bind_param($stmt, "i", $roomId);
-    } else {
-        $stmt = mysqli_prepare($conn, "SELECT r.*, (SELECT Imageurl FROM image WHERE RoomID = r.RoomID LIMIT 1) AS Imageurl FROM roomdetails r WHERE r.RoomID = ? AND r.User_ID = ?");
-        mysqli_stmt_bind_param($stmt, "ii", $roomId, $userId);
-    }
+    $stmt = mysqli_prepare($conn, "SELECT r.*, (SELECT Imageurl FROM image WHERE RoomID = r.RoomID LIMIT 1) AS Imageurl FROM roomdetails r WHERE r.RoomID = ? AND r.User_ID = ?");
+    mysqli_stmt_bind_param($stmt, "ii", $roomId, $userId);
     mysqli_stmt_execute($stmt);
     $res = mysqli_stmt_get_result($stmt);
     if ($res && mysqli_num_rows($res) > 0) {
@@ -155,20 +183,36 @@ if ($roomId > 0) {
     mysqli_stmt_close($stmt);
 }
 
+// Fetch all rooms owned by current user with image & booking counts
+$listSql = "SELECT r.*,
+                   (SELECT Imageurl FROM image WHERE RoomID = r.RoomID LIMIT 1) AS Imageurl,
+                   (SELECT COUNT(*) FROM bookings b WHERE b.RoomID = r.RoomID AND LOWER(TRIM(b.Status)) = 'pending') AS PendingCount,
+                   (SELECT COUNT(*) FROM bookings b WHERE b.RoomID = r.RoomID AND LOWER(TRIM(b.Status)) = 'approved') AS ApprovedCount
+            FROM roomdetails r
+            WHERE r.User_ID = ?
+            ORDER BY r.RoomID DESC";
+$listStmt = mysqli_prepare($conn, $listSql);
+mysqli_stmt_bind_param($listStmt, "i", $userId);
+mysqli_stmt_execute($listStmt);
+$allRes = mysqli_stmt_get_result($listStmt);
+
 $manageableRooms = [];
-if ($isAdmin) {
-    $allRes = mysqli_query($conn, "SELECT RoomID, Title FROM roomdetails ORDER BY RoomID DESC");
-} else {
-    $listStmt = mysqli_prepare($conn, "SELECT RoomID, Title FROM roomdetails WHERE User_ID = ? ORDER BY RoomID DESC");
-    mysqli_stmt_bind_param($listStmt, "i", $userId);
-    mysqli_stmt_execute($listStmt);
-    $allRes = mysqli_stmt_get_result($listStmt);
-}
+$listingStats = ['total' => 0, 'open' => 0, 'unavailable' => 0, 'pending' => 0];
 if ($allRes) {
     while ($r = mysqli_fetch_assoc($allRes)) {
         $manageableRooms[] = $r;
+        $listingStats['total']++;
+        $listingStats['pending'] += (int)$r['PendingCount'];
+        $isOpen = strtolower(trim($r['Available'])) === 'yes' && (int)$r['ApprovedCount'] === 0;
+        if ($isOpen) {
+            $listingStats['open']++;
+        } else {
+            $listingStats['unavailable']++;
+        }
     }
 }
+mysqli_stmt_close($listStmt);
+
 $userHasRooms = !empty($manageableRooms);
 $activePage = 'update.php';
 ?>
@@ -178,7 +222,7 @@ $activePage = 'update.php';
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Manage Rooms | RoomMate Finder</title>
+    <title>My Listings | RoomMate Finder</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -197,68 +241,48 @@ $activePage = 'update.php';
             <div>
                 <div class="eyebrow">Host Studio</div>
                 <h1>Manage your listings</h1>
-                <p>Select one of your rooms to update pricing, availability, details, or photos.</p>
+                <p>Monitor your rooms, toggle availability, or update pricing, details, and photos.</p>
             </div>
             <div class="heading-actions">
-                <a href="addroom.php" class="add-link-btn">Add Room</a>
-                <?php if ($userHasRooms): ?>
-                    <a href="delete.php<?php echo $roomId > 0 ? '?room_id=' . $roomId : ''; ?>" class="delete-link-btn">Delete Listing</a>
+                <a href="addroom.php" class="add-link-btn">Add New Room</a>
+                <?php if ($roomData): ?>
+                    <a href="update.php" class="back-btn">All My Listings</a>
                 <?php endif; ?>
             </div>
         </div>
 
         <?php if (!empty($message)): ?>
             <div class="alert-box <?php echo $messageType; ?>">
-                <?php echo htmlspecialchars($message); ?>
+                <span><?php echo htmlspecialchars($message); ?></span>
             </div>
         <?php endif; ?>
 
         <?php if ($userHasRooms): ?>
-            <section class="room-select">
-                <div class="select-icon" aria-hidden="true">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path>
-                    </svg>
+            <div class="listings-stats">
+                <div class="listing-stat-card">
+                    <div class="listing-stat-lbl">Total Listings</div>
+                    <div class="listing-stat-val"><?php echo $listingStats['total']; ?></div>
                 </div>
-                <div class="select-content">
-                    <label for="search_room_id"><?php echo $isAdmin ? 'Select Any Room to Edit' : 'Select Your Room to Edit'; ?></label>
-                    <form action="update.php" method="POST" class="room-search">
-                        <select name="search_room_id" id="search_room_id">
-                            <option value="">Choose a room...</option>
-                            <?php foreach ($manageableRooms as $r): ?>
-                                <option value="<?php echo (int)$r['RoomID']; ?>" <?php echo $roomId === (int)$r['RoomID'] ? 'selected' : ''; ?>>
-                                    #<?php echo (int)$r['RoomID']; ?> - <?php echo htmlspecialchars($r['Title']); ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                        <button type="submit" name="load_room_id" class="load-btn">Load Room</button>
-                    </form>
+                <div class="listing-stat-card leaf">
+                    <div class="listing-stat-lbl">Open Now</div>
+                    <div class="listing-stat-val"><?php echo $listingStats['open']; ?></div>
                 </div>
-            </section>
-        <?php else: ?>
-            <section class="room-select empty-state">
-                <div class="select-icon" style="width: 56px; height: 56px; margin-bottom: 12px;" aria-hidden="true">
-                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M3 10.5L12 3l9 7.5"></path>
-                        <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path>
-                    </svg>
+                <div class="listing-stat-card">
+                    <div class="listing-stat-lbl">Booked / Occupied</div>
+                    <div class="listing-stat-val"><?php echo $listingStats['unavailable']; ?></div>
                 </div>
-                <h3 style="font-size: 20px; margin-bottom: 8px;">No Rooms Listed Yet</h3>
-                <p style="color: var(--text-muted); max-width: 440px; margin-bottom: 20px;">
-                    If you have a spare room to rent out, add it here. Looking for a place instead? Browse available rooms anytime.
-                </p>
-                <div class="heading-actions">
-                    <a href="addroom.php" class="add-link-btn">Add Your First Room</a>
-                    <a href="room.php" class="cancel-btn">Browse Rooms</a>
+                <div class="listing-stat-card amber">
+                    <div class="listing-stat-lbl">Pending Requests</div>
+                    <div class="listing-stat-val"><?php echo $listingStats['pending']; ?></div>
                 </div>
-            </section>
+            </div>
         <?php endif; ?>
 
         <?php if ($roomData): ?>
             <?php
                 $currentFacilities = array_filter(array_map('trim', explode(',', $roomData['Facilities'] ?? '')));
             ?>
-            <section class="form-card">
+            <section class="form-card" style="margin-bottom: 34px;">
                 <div class="form-title">
                     <div class="title-icon" aria-hidden="true">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -267,7 +291,7 @@ $activePage = 'update.php';
                         </svg>
                     </div>
                     <div>
-                        <h2>Edit Room #<?php echo (int)$roomData['RoomID']; ?></h2>
+                        <h2>Editing #<?php echo (int)$roomData['RoomID']; ?> &mdash; <?php echo htmlspecialchars($roomData['Title']); ?></h2>
                         <p>Modify the listing details below and save your changes.</p>
                     </div>
                 </div>
@@ -381,16 +405,95 @@ $activePage = 'update.php';
                         <?php if (!empty($currentImage)): ?>
                             <img src="<?php echo htmlspecialchars($currentImage); ?>" alt="Current room image" class="current-preview-img" />
                         <?php endif; ?>
-                        <input type="file" id="image" name="Image" accept="image/png,image/jpeg,image/webp" style="margin-bottom: 10px;">
-                        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 6px;">Or enter image URL:</p>
-                        <input type="url" name="Imageurl" placeholder="https://example.com/new-image.jpg" value="<?php echo htmlspecialchars($currentImage); ?>">
+                        <div class="upload-area">
+                            <input type="file" id="image" name="Image" accept="image/png,image/jpeg,image/webp">
+                            <p class="upload-hint">Or enter image URL:</p>
+                            <input type="url" name="Imageurl" placeholder="https://example.com/new-image.jpg" value="<?php echo htmlspecialchars($currentImage); ?>">
+                        </div>
                     </div>
 
                     <div class="form-buttons">
-                        <a href="view.php?room_id=<?php echo (int)$roomData['RoomID']; ?>" class="cancel-btn">View Room</a>
+                        <a href="update.php" class="cancel-btn">Close Editor</a>
                         <button type="submit" name="submit_update_room" class="update-btn">Save Changes</button>
                     </div>
                 </form>
+            </section>
+        <?php endif; ?>
+
+        <?php if ($userHasRooms): ?>
+            <div class="my-listings-grid">
+                <?php foreach ($manageableRooms as $rm): ?>
+                    <?php
+                        $rmId = (int)$rm['RoomID'];
+                        $isBooked = (int)$rm['ApprovedCount'] > 0;
+                        $isOpen = strtolower(trim($rm['Available'])) === 'yes' && !$isBooked;
+                        $imgSrc = !empty($rm['Imageurl'])
+                            ? htmlspecialchars($rm['Imageurl'])
+                            : 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80';
+                    ?>
+                    <article class="my-listing-card <?php echo $roomId === $rmId ? 'is-editing' : ''; ?>">
+                        <div class="my-listing-media">
+                            <img src="<?php echo $imgSrc; ?>" alt="<?php echo htmlspecialchars($rm['Title']); ?>" />
+                            <div class="card-badges">
+                                <span class="badge <?php echo $isOpen ? 'badge-avail' : 'badge-occupied'; ?>">
+                                    <?php echo $isBooked ? 'Booked' : ($isOpen ? 'Open' : 'Occupied'); ?>
+                                </span>
+                                <span class="badge badge-type"><?php echo htmlspecialchars($rm['RoomType']); ?></span>
+                            </div>
+                        </div>
+
+                        <div class="my-listing-body">
+                            <div class="my-listing-top">
+                                <span class="my-listing-id">Listing #<?php echo $rmId; ?></span>
+                                <?php if ((int)$rm['PendingCount'] > 0): ?>
+                                    <a href="mybookings.php?tab=received" class="my-listing-pending">
+                                        <?php echo (int)$rm['PendingCount']; ?> pending <?php echo (int)$rm['PendingCount'] === 1 ? 'request' : 'requests'; ?>
+                                    </a>
+                                <?php endif; ?>
+                            </div>
+                            <h3><?php echo htmlspecialchars($rm['Title']); ?></h3>
+                            <p class="my-listing-loc"><?php echo htmlspecialchars($rm['Localarea'] . ', ' . $rm['District']); ?></p>
+                            <div class="my-listing-price">
+                                Rs. <?php echo number_format($rm['Rent']); ?> <span>/ month</span>
+                            </div>
+
+                            <div class="my-listing-actions">
+                                <a href="update.php?room_id=<?php echo $rmId; ?>" class="listing-action-edit">
+                                    <?php echo $roomId === $rmId ? 'Editing...' : 'Edit'; ?>
+                                </a>
+
+                                <?php if (!$isBooked): ?>
+                                    <form method="POST" action="update.php" style="margin:0;">
+                                        <input type="hidden" name="toggle_room_id" value="<?php echo $rmId; ?>">
+                                        <button type="submit" class="listing-action-toggle">
+                                            <?php echo $isOpen ? 'Mark Occupied' : 'Mark Open'; ?>
+                                        </button>
+                                    </form>
+                                <?php endif; ?>
+
+                                <a href="view.php?room_id=<?php echo $rmId; ?>" class="listing-action-view">View</a>
+                                <a href="delete.php?room_id=<?php echo $rmId; ?>" class="listing-action-del">Delete</a>
+                            </div>
+                        </div>
+                    </article>
+                <?php endforeach; ?>
+            </div>
+        <?php else: ?>
+            <section class="room-select empty-state">
+                <div class="select-icon" style="width: 56px; height: 56px; margin-bottom: 12px;" aria-hidden="true">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 10.5L12 3l9 7.5"></path>
+                        <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path>
+                    </svg>
+                </div>
+                <h3 style="font-size: 22px; margin-bottom: 8px;">No rooms listed yet</h3>
+                <p style="color: var(--ink-muted); max-width: 440px; margin-bottom: 20px;">
+                    If you have a spare room to rent out, add it here. Looking for a place instead? Explore available rooms anytime.
+                </p>
+                <div class="heading-actions">
+                    <a href="addroom.php" class="add-link-btn">Add Your First Room</a>
+                    <a href="room.php" class="cancel-btn">Browse Rooms</a>
+                </div>
             </section>
         <?php endif; ?>
     </main>

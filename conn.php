@@ -53,6 +53,12 @@ $createNotificationsTable = "CREATE TABLE IF NOT EXISTS `notifications` (
 @mysqli_query($conn, "UPDATE `users` SET `User_Type` = 'User' WHERE `User_Type` IS NULL OR LOWER(TRIM(`User_Type`)) IN ('room owner', 'tenant', '')");
 @mysqli_query($conn, "ALTER TABLE `users` MODIFY `User_Type` VARCHAR(50) NOT NULL DEFAULT 'User'");
 
+// Remove any rooms owned by Admin users from the database
+@mysqli_query($conn, "DELETE i FROM `image` i INNER JOIN `roomdetails` r ON i.RoomID = r.RoomID INNER JOIN `users` u ON r.User_ID = u.User_ID WHERE LOWER(TRIM(u.User_Type)) = 'admin'");
+@mysqli_query($conn, "DELETE n FROM `notifications` n INNER JOIN `roomdetails` r ON n.RoomID = r.RoomID INNER JOIN `users` u ON r.User_ID = u.User_ID WHERE LOWER(TRIM(u.User_Type)) = 'admin'");
+@mysqli_query($conn, "DELETE b FROM `bookings` b INNER JOIN `roomdetails` r ON b.RoomID = r.RoomID INNER JOIN `users` u ON r.User_ID = u.User_ID WHERE LOWER(TRIM(u.User_Type)) = 'admin'");
+@mysqli_query($conn, "DELETE r FROM `roomdetails` r INNER JOIN `users` u ON r.User_ID = u.User_ID WHERE LOWER(TRIM(u.User_Type)) = 'admin'");
+
 if (!function_exists('isAdminSession')) {
     function isAdminSession(): bool {
         return isset($_SESSION['user_type']) && strtolower(trim($_SESSION['user_type'])) === 'admin';

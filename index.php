@@ -75,8 +75,12 @@ $styleVer = @filemtime('style.css') ?: time();
                     One unified membership lets you rent an open room when you need a home, or list a spare space you have available — with instant owner notifications and zero double-booking.
                 </p>
                 <div class="hero-actions">
-                    <a href="room.php" class="hero-explore-link">Explore Open Rooms</a>
-                    <a href="addroom.php" class="hero-list-link">List Your Room</a>
+                    <?php if (isAdminSession()): ?>
+                        <a href="admin.php" class="hero-explore-link">Open Admin Panel</a>
+                    <?php else: ?>
+                        <a href="room.php" class="hero-explore-link">Explore Open Rooms</a>
+                        <a href="addroom.php" class="hero-list-link">List Your Room</a>
+                    <?php endif; ?>
                 </div>
                 <div class="hero-metrics">
                     <div class="hero-metric">

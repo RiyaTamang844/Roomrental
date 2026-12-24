@@ -9,6 +9,14 @@ if (!isset($_GET['room_id']) || empty($_GET['room_id'])) {
 
 $room_id = (int)$_GET['room_id'];
 $currentUserId = (int)($_SESSION['user_id'] ?? 0);
+$isAdmin = isAdminSession();
+$hasAdminKey = isset($_GET['admin']) && strtolower(trim($_GET['admin'])) === 'true';
+
+// Admins may only view room details when accessed with the admin=true key
+if ($isAdmin && !$hasAdminKey) {
+    header("Location: admin.php?tab=rooms");
+    exit();
+}
 
 $sql = "SELECT r.*, u.Full_Name AS OwnerName, u.Email AS OwnerEmail, u.Phone AS OwnerPhone, u.Registration_Date AS OwnerJoined
         FROM roomdetails r
@@ -92,12 +100,12 @@ $activePage = 'view.php';
     <?php include 'navbar.php'; ?>
 
     <div class="view-page-container">
-        <a href="room.php" class="back-link">
+        <a href="<?php echo $isAdmin ? 'admin.php?tab=rooms' : 'room.php'; ?>" class="back-link">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <line x1="19" y1="12" x2="5" y2="12"></line>
                 <polyline points="12 19 5 12 12 5"></polyline>
             </svg>
-            <span>Back to Explore</span>
+            <span><?php echo $isAdmin ? 'Back to Admin Panel' : 'Back to Explore'; ?></span>
         </a>
 
         <div class="gallery-mosaic <?php echo count($images) > 1 ? 'has-thumbs' : ''; ?>">
@@ -223,7 +231,12 @@ $activePage = 'view.php';
                         </div>
                     </div>
 
-                    <?php if ($isOwner): ?>
+                    <?php if ($isAdmin): ?>
+                        <a href="admin.php?tab=rooms" class="btn-primary-contact">Back to Admin Panel</a>
+                        <div class="status-note pending">
+                            Administrator view only. Admins cannot book or modify room listings.
+                        </div>
+                    <?php elseif ($isOwner): ?>
                         <a href="update.php?room_id=<?php echo $room_id; ?>" class="btn-manage-room">Manage This Listing</a>
                         <a href="notifications.php" class="btn-primary-contact">View Booking Requests</a>
                     <?php elseif (!$isAvailable): ?>

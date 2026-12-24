@@ -2,11 +2,21 @@
 include_once 'conn.php';
 include_once 'authGuard.php';
 
+if (isAdminSession()) {
+    header("Location: admin.php?tab=rooms");
+    exit();
+}
+
 // Strictly show only available rooms with no approved booking
 $whereClauses = [
     "LOWER(TRIM(r.Available)) = 'yes'",
     "NOT EXISTS (SELECT 1 FROM bookings b WHERE b.RoomID = r.RoomID AND LOWER(TRIM(b.Status)) = 'approved')"
 ];
+
+$currentUserId = (int)($_SESSION['user_id'] ?? 0);
+if ($currentUserId > 0) {
+    $whereClauses[] = "(r.User_ID IS NULL OR r.User_ID <> $currentUserId)";
+}
 
 if (!empty($_GET['location'])) {
     $loc = mysqli_real_escape_string($conn, trim($_GET['location']));

@@ -9,6 +9,10 @@ if (!isset($_SESSION['user_id'])) {
 
 $userId = (int)$_SESSION['user_id'];
 $isAdmin = isAdminSession();
+if ($isAdmin) {
+    header("Location: admin.php");
+    exit();
+}
 $message = "";
 $messageType = "";
 

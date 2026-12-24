@@ -2,6 +2,11 @@
 include_once 'conn.php';
 include_once 'authGuard.php';
 
+if (isAdminSession()) {
+    header("Location: admin.php");
+    exit();
+}
+
 $message = "";
 $messageType = "";
 

@@ -69,36 +69,7 @@ if (!$isAdmin) {
 $flashMessage = "";
 $flashType = "";
 
-if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['update_booking_status'])) {
-    $res = processBookingDecision($conn, (int)($_POST['booking_id'] ?? 0), trim($_POST['status'] ?? ''), $currentUserId, true);
-    $flashMessage = $res['message'];
-    $flashType = $res['ok'] ? 'success' : 'error';
-}
-
-if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['toggle_room_availability'])) {
-    $roomId = (int)$_POST['room_id'];
-    $newAvail = (strtolower(trim($_POST['current_avail'] ?? 'yes')) === 'yes') ? 'no' : 'yes';
-    $stmt = mysqli_prepare($conn, "UPDATE roomdetails SET Available = ? WHERE RoomID = ?");
-    mysqli_stmt_bind_param($stmt, "si", $newAvail, $roomId);
-    if (mysqli_stmt_execute($stmt)) {
-        $flashMessage = "Room #$roomId marked " . ($newAvail === 'yes' ? 'Available' : 'Occupied') . ".";
-        $flashType = "success";
-    }
-    mysqli_stmt_close($stmt);
-}
-
-if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['delete_room'])) {
-    $roomId = (int)$_POST['room_id'];
-    foreach (["DELETE FROM image WHERE RoomID = ?", "DELETE FROM notifications WHERE RoomID = ?", "DELETE FROM bookings WHERE RoomID = ?", "DELETE FROM roomdetails WHERE RoomID = ?"] as $q) {
-        $st = mysqli_prepare($conn, $q);
-        mysqli_stmt_bind_param($st, "i", $roomId);
-        mysqli_stmt_execute($st);
-        mysqli_stmt_close($st);
-    }
-    $flashMessage = "Room #$roomId deleted.";
-    $flashType = "success";
-}
-
+// Admin can only manage user accounts (role & status)
 if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['update_user_role'])) {
     $targetUserId = (int)$_POST['target_user_id'];
     $newRole = strtolower(trim($_POST['user_type'] ?? 'user')) === 'admin' ? 'Admin' : 'User';
@@ -124,12 +95,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['toggle_user_status'])
     mysqli_stmt_close($stmt);
 }
 
-$tab = $_GET['tab'] ?? 'bookings';
-if (!in_array($tab, ['bookings', 'rooms', 'users'], true)) $tab = 'bookings';
+$tab = $_GET['tab'] ?? 'users';
+if (!in_array($tab, ['users', 'rooms', 'bookings'], true)) $tab = 'users';
 $bookingFilter = strtolower($_GET['booking_filter'] ?? 'all');
 
-$stats = ['rooms' => 0, 'users' => 0, 'bookings' => 0, 'pending' => 0, 'approved' => 0, 'rejected' => 0];
+$stats = ['rooms' => 0, 'available_rooms' => 0, 'users' => 0, 'bookings' => 0, 'pending' => 0, 'approved' => 0, 'rejected' => 0];
 if ($r = mysqli_query($conn, "SELECT COUNT(*) AS cnt FROM roomdetails")) $stats['rooms'] = (int)mysqli_fetch_assoc($r)['cnt'];
+if ($r = mysqli_query($conn, "SELECT COUNT(*) AS cnt FROM roomdetails r WHERE LOWER(TRIM(r.Available)) = 'yes' AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.RoomID = r.RoomID AND LOWER(TRIM(b.Status)) = 'approved')")) $stats['available_rooms'] = (int)mysqli_fetch_assoc($r)['cnt'];
 if ($r = mysqli_query($conn, "SELECT COUNT(*) AS cnt FROM users")) $stats['users'] = (int)mysqli_fetch_assoc($r)['cnt'];
 if ($r = mysqli_query($conn, "SELECT COUNT(*) AS cnt FROM bookings")) $stats['bookings'] = (int)mysqli_fetch_assoc($r)['cnt'];
 if ($r = mysqli_query($conn, "SELECT COUNT(*) AS cnt FROM bookings WHERE LOWER(TRIM(Status)) = 'pending'")) $stats['pending'] = (int)mysqli_fetch_assoc($r)['cnt'];
@@ -137,13 +109,15 @@ if ($r = mysqli_query($conn, "SELECT COUNT(*) AS cnt FROM bookings WHERE LOWER(T
 if ($r = mysqli_query($conn, "SELECT COUNT(*) AS cnt FROM bookings WHERE LOWER(TRIM(Status)) = 'rejected'")) $stats['rejected'] = (int)mysqli_fetch_assoc($r)['cnt'];
 
 $allBookings = [];
-if ($res = mysqli_query($conn, "SELECT b.*, r.Title AS RoomTitle, r.Rent, r.District, r.Localarea, u.Full_Name AS OwnerName, u.Phone AS OwnerPhone FROM bookings b LEFT JOIN roomdetails r ON b.RoomID = r.RoomID LEFT JOIN users u ON r.User_ID = u.User_ID ORDER BY b.BookingDate DESC")) {
+if ($res = mysqli_query($conn, "SELECT b.*, r.Title AS RoomTitle, r.Rent, r.District, r.Localarea, u.Full_Name AS OwnerName FROM bookings b LEFT JOIN roomdetails r ON b.RoomID = r.RoomID LEFT JOIN users u ON r.User_ID = u.User_ID ORDER BY b.BookingDate DESC")) {
     while ($row = mysqli_fetch_assoc($res)) $allBookings[] = $row;
 }
-$allRooms = [];
-if ($res = mysqli_query($conn, "SELECT r.*, u.Full_Name AS OwnerName FROM roomdetails r LEFT JOIN users u ON r.User_ID = u.User_ID ORDER BY r.RoomID DESC")) {
-    while ($row = mysqli_fetch_assoc($res)) $allRooms[] = $row;
+
+$availableRooms = [];
+if ($res = mysqli_query($conn, "SELECT r.*, u.Full_Name AS OwnerName FROM roomdetails r LEFT JOIN users u ON r.User_ID = u.User_ID WHERE LOWER(TRIM(r.Available)) = 'yes' AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.RoomID = r.RoomID AND LOWER(TRIM(b.Status)) = 'approved') ORDER BY r.RoomID DESC")) {
+    while ($row = mysqli_fetch_assoc($res)) $availableRooms[] = $row;
 }
+
 $allUsers = [];
 if ($res = mysqli_query($conn, "SELECT User_ID, Full_Name, Email, User_Type, Registration_Date, Account_Status, Phone FROM users ORDER BY User_ID DESC")) {
     while ($row = mysqli_fetch_assoc($res)) $allUsers[] = $row;
@@ -154,7 +128,7 @@ if ($res = mysqli_query($conn, "SELECT User_ID, Full_Name, Email, User_Type, Reg
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Console | RoomMate Finder</title>
+    <title>Admin Panel | RoomMate Finder</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -187,25 +161,11 @@ if ($res = mysqli_query($conn, "SELECT User_ID, Full_Name, Email, User_Type, Reg
             align-items: center;
             gap: 10px;
             text-decoration: none;
-            margin-bottom: 10px;
+            margin-bottom: 30px;
         }
 
         .sidebar-brand .logo-room { color: #ffffff; }
         .sidebar-brand .logo-finder { color: var(--sun); }
-
-        .admin-chip {
-            display: inline-block;
-            background: var(--amber);
-            color: var(--olive-900);
-            font-size: 10.5px;
-            font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            padding: 3px 9px;
-            border-radius: 999px;
-            margin-bottom: 30px;
-            align-self: flex-start;
-        }
 
         .side-label {
             font-size: 10.5px;
@@ -293,6 +253,11 @@ if ($res = mysqli_query($conn, "SELECT User_ID, Full_Name, Email, User_Type, Reg
             margin-top: 6px;
         }
 
+        .workspace-note {
+            font-size: 13.5px;
+            color: var(--ink-muted);
+        }
+
         .kpi-grid {
             display: grid;
             grid-template-columns: repeat(6, 1fr);
@@ -326,7 +291,6 @@ if ($res = mysqli_query($conn, "SELECT User_ID, Full_Name, Email, User_Type, Reg
             font-weight: 600;
             color: var(--ink);
             margin-top: 4px;
-            font-variant-numeric: tabular-nums;
         }
 
         .sub-filters { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
@@ -383,7 +347,6 @@ if ($res = mysqli_query($conn, "SELECT User_ID, Full_Name, Email, User_Type, Reg
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
             gap: 10px;
-            margin-bottom: 14px;
         }
 
         .info-box {
@@ -396,60 +359,6 @@ if ($res = mysqli_query($conn, "SELECT User_ID, Full_Name, Email, User_Type, Reg
         .info-lbl { display: block; font-size: 10.5px; font-weight: 700; text-transform: uppercase; color: var(--ink-muted); }
         .info-val { font-size: 13.5px; font-weight: 700; color: var(--ink); }
 
-        .action-row {
-            display: flex;
-            gap: 10px;
-            padding-top: 14px;
-            border-top: 1px solid var(--rule-soft);
-            flex-wrap: wrap;
-            align-items: center;
-        }
-
-        .admin-add-room-link,
-        .admin-approve-btn,
-        .admin-decline-btn,
-        .admin-reset-btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            height: 38px;
-            padding: 0 16px;
-            border-radius: var(--radius-sm);
-            font-family: var(--font-sans);
-            font-size: 13.5px;
-            font-weight: 700;
-            text-decoration: none;
-            cursor: pointer;
-        }
-
-        .admin-add-room-link,
-        .admin-approve-btn {
-            background: var(--olive);
-            color: #ffffff;
-            border: 1.5px solid var(--olive);
-        }
-
-        .admin-add-room-link { height: 44px; padding: 0 22px; }
-        .admin-add-room-link:hover, .admin-approve-btn:hover { background: var(--olive-700); }
-
-        .admin-decline-btn {
-            background: var(--surface);
-            color: var(--danger);
-            border: 1.5px solid var(--danger-border);
-        }
-
-        .admin-decline-btn:hover { background: var(--danger-bg); }
-
-        .admin-reset-btn {
-            background: var(--surface);
-            color: var(--ink);
-            border: 1.5px solid var(--rule);
-        }
-
-        .admin-reset-btn:hover { border-color: var(--olive); color: var(--olive); }
-
-        .admin-approve-btn:disabled, .admin-decline-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-
         .table-wrap {
             background: var(--surface);
             border: 1px solid var(--rule);
@@ -457,7 +366,7 @@ if ($res = mysqli_query($conn, "SELECT User_ID, Full_Name, Email, User_Type, Reg
             overflow-x: auto;
         }
 
-        table { width: 100%; border-collapse: collapse; min-width: 760px; text-align: left; }
+        table { width: 100%; border-collapse: collapse; min-width: 720px; text-align: left; }
         th {
             background: var(--surface-warm);
             padding: 13px 16px;
@@ -478,22 +387,42 @@ if ($res = mysqli_query($conn, "SELECT User_ID, Full_Name, Email, User_Type, Reg
 
         tr:last-child td { border-bottom: none; }
 
-        .tbl-btn {
-            padding: 6px 11px;
+        .tbl-view-link {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none;
+            background: var(--leaf-soft);
+            color: var(--olive);
+        }
+
+        .tbl-view-link:hover { background: var(--olive); color: var(--sun); }
+
+        .tbl-toggle {
+            padding: 6px 12px;
             border-radius: 6px;
             font-size: 12px;
             font-weight: 700;
             border: none;
             cursor: pointer;
-            text-decoration: none;
             font-family: var(--font-sans);
-            display: inline-block;
+            background: var(--amber);
+            color: var(--olive-900);
         }
 
-        .tbl-view { background: var(--rule-soft); color: var(--ink); }
-        .tbl-edit { background: var(--olive); color: #ffffff; }
-        .tbl-toggle { background: var(--amber); color: var(--olive-900); }
-        .tbl-del { background: var(--danger); color: #ffffff; }
+        .tbl-del {
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            border: none;
+            cursor: pointer;
+            font-family: var(--font-sans);
+            background: var(--danger);
+            color: #ffffff;
+        }
 
         .role-select {
             padding: 6px 10px;
@@ -537,27 +466,25 @@ if ($res = mysqli_query($conn, "SELECT User_ID, Full_Name, Email, User_Type, Reg
                     <span class="logo-room">RoomMate</span><span class="logo-finder">Finder</span>
                 </span>
             </a>
-            <span class="admin-chip">Admin Console</span>
 
-            <div class="side-label">Management</div>
+            <div class="side-label">Overview</div>
             <nav class="side-nav">
-                <a href="admin.php?tab=bookings" class="side-link <?php echo $tab === 'bookings' ? 'active' : ''; ?>">
-                    <span>Bookings</span>
-                    <span class="side-count"><?php echo $stats['pending']; ?></span>
+                <a href="admin.php?tab=users" class="side-link <?php echo $tab === 'users' ? 'active' : ''; ?>">
+                    <span>Manage Users</span>
+                    <span class="side-count"><?php echo $stats['users']; ?></span>
                 </a>
                 <a href="admin.php?tab=rooms" class="side-link <?php echo $tab === 'rooms' ? 'active' : ''; ?>">
-                    <span>Room Listings</span>
-                    <span class="side-count"><?php echo $stats['rooms']; ?></span>
+                    <span>Available Listings</span>
+                    <span class="side-count"><?php echo $stats['available_rooms']; ?></span>
                 </a>
-                <a href="admin.php?tab=users" class="side-link <?php echo $tab === 'users' ? 'active' : ''; ?>">
-                    <span>User Accounts</span>
-                    <span class="side-count"><?php echo $stats['users']; ?></span>
+                <a href="admin.php?tab=bookings" class="side-link <?php echo $tab === 'bookings' ? 'active' : ''; ?>">
+                    <span>Bookings Overview</span>
+                    <span class="side-count"><?php echo $stats['pending']; ?></span>
                 </a>
             </nav>
 
             <div class="sidebar-footer">
                 <a href="index.php" class="side-link"><span>Main Site</span></a>
-                <a href="notifications.php" class="side-link"><span>Notifications</span></a>
                 <a href="logout.php" class="side-link" style="color: var(--sun);"><span>Logout (<?php echo htmlspecialchars($_SESSION['user_name'] ?? 'Admin'); ?>)</span></a>
             </div>
         </aside>
@@ -572,125 +499,30 @@ if ($res = mysqli_query($conn, "SELECT User_ID, Full_Name, Email, User_Type, Reg
 
             <div class="workspace-head">
                 <div>
-                    <div class="eyebrow">Operations</div>
+                    <div class="eyebrow">Administration</div>
                     <h1>
-                        <?php echo $tab === 'rooms' ? 'Room Listings' : ($tab === 'users' ? 'User Accounts' : 'Booking Approvals'); ?>
+                        <?php echo $tab === 'rooms' ? 'Available Listings' : ($tab === 'bookings' ? 'Bookings Overview' : 'Manage Users'); ?>
                     </h1>
                 </div>
-                <a href="addroom.php" class="admin-add-room-link">Add New Room</a>
+                <span class="workspace-note">
+                    <?php
+                        echo $tab === 'users'
+                            ? 'Manage user roles and account status.'
+                            : 'Read-only overview of platform activity.';
+                    ?>
+                </span>
             </div>
 
             <div class="kpi-grid">
-                <div class="kpi-card"><div class="kpi-lbl">Rooms</div><div class="kpi-val"><?php echo $stats['rooms']; ?></div></div>
+                <div class="kpi-card"><div class="kpi-lbl">Total Rooms</div><div class="kpi-val"><?php echo $stats['rooms']; ?></div></div>
+                <div class="kpi-card leaf"><div class="kpi-lbl">Available</div><div class="kpi-val"><?php echo $stats['available_rooms']; ?></div></div>
                 <div class="kpi-card"><div class="kpi-lbl">Bookings</div><div class="kpi-val"><?php echo $stats['bookings']; ?></div></div>
                 <div class="kpi-card amber"><div class="kpi-lbl">Pending</div><div class="kpi-val"><?php echo $stats['pending']; ?></div></div>
                 <div class="kpi-card leaf"><div class="kpi-lbl">Approved</div><div class="kpi-val"><?php echo $stats['approved']; ?></div></div>
-                <div class="kpi-card danger"><div class="kpi-lbl">Declined</div><div class="kpi-val"><?php echo $stats['rejected']; ?></div></div>
                 <div class="kpi-card"><div class="kpi-lbl">Users</div><div class="kpi-val"><?php echo $stats['users']; ?></div></div>
             </div>
 
-            <?php if ($tab === 'bookings'): ?>
-                <div class="sub-filters">
-                    <a href="admin.php?tab=bookings&booking_filter=all" class="sub-pill <?php echo $bookingFilter === 'all' ? 'active' : ''; ?>">All (<?php echo $stats['bookings']; ?>)</a>
-                    <a href="admin.php?tab=bookings&booking_filter=pending" class="sub-pill <?php echo $bookingFilter === 'pending' ? 'active' : ''; ?>">Pending (<?php echo $stats['pending']; ?>)</a>
-                    <a href="admin.php?tab=bookings&booking_filter=approved" class="sub-pill <?php echo $bookingFilter === 'approved' ? 'active' : ''; ?>">Approved (<?php echo $stats['approved']; ?>)</a>
-                    <a href="admin.php?tab=bookings&booking_filter=rejected" class="sub-pill <?php echo $bookingFilter === 'rejected' ? 'active' : ''; ?>">Declined (<?php echo $stats['rejected']; ?>)</a>
-                </div>
-
-                <?php
-                    $filteredList = array_filter($allBookings, fn($b) => $bookingFilter === 'all' || strtolower(trim($b['Status'])) === $bookingFilter);
-                ?>
-                <?php if (!empty($filteredList)): ?>
-                    <?php foreach ($filteredList as $b): ?>
-                        <?php $st = strtolower(trim($b['Status'])); ?>
-                        <article class="booking-card">
-                            <div class="card-top">
-                                <div>
-                                    <h3><?php echo htmlspecialchars($b['RoomTitle'] ?? 'Room #' . $b['RoomID']); ?></h3>
-                                    <div class="card-sub"><?php echo htmlspecialchars(($b['Localarea'] ?? '') . ', ' . ($b['District'] ?? '')); ?> &mdash; Rs. <?php echo number_format($b['Rent'] ?? 0); ?>/mo</div>
-                                </div>
-                                <span class="badge-status badge-<?php echo htmlspecialchars($st); ?>"><?php echo $st === 'rejected' ? 'Declined' : htmlspecialchars(ucfirst($st)); ?></span>
-                            </div>
-
-                            <div class="info-grid">
-                                <div class="info-box"><span class="info-lbl">Applicant</span><span class="info-val"><?php echo htmlspecialchars($b['FullName']); ?></span></div>
-                                <div class="info-box"><span class="info-lbl">Phone</span><span class="info-val"><?php echo htmlspecialchars($b['Phone']); ?></span></div>
-                                <div class="info-box"><span class="info-lbl">Move-in</span><span class="info-val"><?php echo htmlspecialchars($b['MoveInDate']); ?></span></div>
-                                <div class="info-box"><span class="info-lbl">Duration</span><span class="info-val"><?php echo htmlspecialchars($b['Duration'] ?: 'Flexible'); ?></span></div>
-                                <div class="info-box"><span class="info-lbl">Listed By</span><span class="info-val"><?php echo htmlspecialchars($b['OwnerName'] ?? 'User'); ?></span></div>
-                                <div class="info-box"><span class="info-lbl">Reference</span><span class="info-val">#BK-<?php echo (int)$b['BookingID']; ?></span></div>
-                            </div>
-
-                            <div class="action-row">
-                                <form method="POST" style="margin:0;">
-                                    <input type="hidden" name="update_booking_status" value="1">
-                                    <input type="hidden" name="booking_id" value="<?php echo (int)$b['BookingID']; ?>">
-                                    <input type="hidden" name="status" value="Approved">
-                                    <button type="submit" class="admin-approve-btn" <?php echo $st === 'approved' ? 'disabled' : ''; ?>>Approve</button>
-                                </form>
-                                <form method="POST" style="margin:0;">
-                                    <input type="hidden" name="update_booking_status" value="1">
-                                    <input type="hidden" name="booking_id" value="<?php echo (int)$b['BookingID']; ?>">
-                                    <input type="hidden" name="status" value="Rejected">
-                                    <button type="submit" class="admin-decline-btn" <?php echo $st === 'rejected' ? 'disabled' : ''; ?>>Decline</button>
-                                </form>
-                                <?php if ($st !== 'pending'): ?>
-                                    <form method="POST" style="margin:0;">
-                                        <input type="hidden" name="update_booking_status" value="1">
-                                        <input type="hidden" name="booking_id" value="<?php echo (int)$b['BookingID']; ?>">
-                                        <input type="hidden" name="status" value="Pending">
-                                        <button type="submit" class="admin-reset-btn">Reset Pending</button>
-                                    </form>
-                                <?php endif; ?>
-                                <a href="view.php?room_id=<?php echo (int)$b['RoomID']; ?>" style="margin-left:auto; font-size:13px; font-weight:700; color:var(--olive); text-decoration:none;">View Room</a>
-                            </div>
-                        </article>
-                    <?php endforeach; ?>
-                <?php else: ?>
-                    <div class="no-rooms-notice"><h3>No matching booking requests</h3><p>Try another filter above.</p></div>
-                <?php endif; ?>
-
-            <?php elseif ($tab === 'rooms'): ?>
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr><th>ID</th><th>Title</th><th>Location</th><th>Rent</th><th>Type</th><th>Status</th><th>Owner</th><th>Actions</th></tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($allRooms as $rm): ?>
-                                <?php $avail = strtolower(trim($rm['Available'])) === 'yes'; ?>
-                                <tr>
-                                    <td>#<?php echo (int)$rm['RoomID']; ?></td>
-                                    <td><strong><?php echo htmlspecialchars($rm['Title']); ?></strong></td>
-                                    <td><?php echo htmlspecialchars($rm['Localarea'] . ', ' . $rm['District']); ?></td>
-                                    <td><strong>Rs. <?php echo number_format($rm['Rent']); ?></strong></td>
-                                    <td><?php echo htmlspecialchars($rm['RoomType']); ?></td>
-                                    <td><span class="badge-status <?php echo $avail ? 'badge-approved' : 'badge-rejected'; ?>"><?php echo $avail ? 'Open' : 'Occupied'; ?></span></td>
-                                    <td><?php echo htmlspecialchars($rm['OwnerName'] ?? 'User'); ?></td>
-                                    <td>
-                                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                                            <a href="view.php?room_id=<?php echo (int)$rm['RoomID']; ?>" class="tbl-btn tbl-view">View</a>
-                                            <a href="update.php?room_id=<?php echo (int)$rm['RoomID']; ?>" class="tbl-btn tbl-edit">Edit</a>
-                                            <form method="POST" style="margin:0;">
-                                                <input type="hidden" name="toggle_room_availability" value="1">
-                                                <input type="hidden" name="room_id" value="<?php echo (int)$rm['RoomID']; ?>">
-                                                <input type="hidden" name="current_avail" value="<?php echo htmlspecialchars($rm['Available']); ?>">
-                                                <button type="submit" class="tbl-btn tbl-toggle"><?php echo $avail ? 'Set Occupied' : 'Set Open'; ?></button>
-                                            </form>
-                                            <form method="POST" onsubmit="return confirm('Delete this room?');" style="margin:0;">
-                                                <input type="hidden" name="delete_room" value="1">
-                                                <input type="hidden" name="room_id" value="<?php echo (int)$rm['RoomID']; ?>">
-                                                <button type="submit" class="tbl-btn tbl-del">Delete</button>
-                                            </form>
-                                        </div>
-                                    </td>
-                                </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
-
-            <?php elseif ($tab === 'users'): ?>
+            <?php if ($tab === 'users'): ?>
                 <div class="table-wrap">
                     <table>
                         <thead>
@@ -721,7 +553,7 @@ if ($res = mysqli_query($conn, "SELECT User_ID, Full_Name, Email, User_Type, Reg
                                             <input type="hidden" name="toggle_user_status" value="1">
                                             <input type="hidden" name="target_user_id" value="<?php echo (int)$u['User_ID']; ?>">
                                             <input type="hidden" name="current_status" value="<?php echo htmlspecialchars($u['Account_Status']); ?>">
-                                            <button type="submit" class="tbl-btn <?php echo strtolower($u['Account_Status']) === 'active' ? 'tbl-del' : 'tbl-toggle'; ?>">
+                                            <button type="submit" class="<?php echo strtolower($u['Account_Status']) === 'active' ? 'tbl-del' : 'tbl-toggle'; ?>">
                                                 <?php echo strtolower($u['Account_Status']) === 'active' ? 'Suspend' : 'Activate'; ?>
                                             </button>
                                         </form>
@@ -731,6 +563,69 @@ if ($res = mysqli_query($conn, "SELECT User_ID, Full_Name, Email, User_Type, Reg
                         </tbody>
                     </table>
                 </div>
+
+            <?php elseif ($tab === 'rooms'): ?>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr><th>ID</th><th>Title</th><th>Location</th><th>Rent</th><th>Type</th><th>Owner</th><th>View</th></tr>
+                        </thead>
+                        <tbody>
+                            <?php if (empty($availableRooms)): ?>
+                                <tr><td colspan="7" style="text-align:center; padding:32px; color:var(--ink-muted);">No available listings right now.</td></tr>
+                            <?php else: ?>
+                                <?php foreach ($availableRooms as $rm): ?>
+                                    <tr>
+                                        <td>#<?php echo (int)$rm['RoomID']; ?></td>
+                                        <td><strong><?php echo htmlspecialchars($rm['Title']); ?></strong></td>
+                                        <td><?php echo htmlspecialchars($rm['Localarea'] . ', ' . $rm['District']); ?></td>
+                                        <td><strong>Rs. <?php echo number_format($rm['Rent']); ?></strong></td>
+                                        <td><?php echo htmlspecialchars($rm['RoomType']); ?></td>
+                                        <td><?php echo htmlspecialchars($rm['OwnerName'] ?? 'User'); ?></td>
+                                        <td><a href="view.php?room_id=<?php echo (int)$rm['RoomID']; ?>&amp;admin=true" class="tbl-view-link">View</a></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
+
+            <?php elseif ($tab === 'bookings'): ?>
+                <div class="sub-filters">
+                    <a href="admin.php?tab=bookings&booking_filter=all" class="sub-pill <?php echo $bookingFilter === 'all' ? 'active' : ''; ?>">All (<?php echo $stats['bookings']; ?>)</a>
+                    <a href="admin.php?tab=bookings&booking_filter=pending" class="sub-pill <?php echo $bookingFilter === 'pending' ? 'active' : ''; ?>">Pending (<?php echo $stats['pending']; ?>)</a>
+                    <a href="admin.php?tab=bookings&booking_filter=approved" class="sub-pill <?php echo $bookingFilter === 'approved' ? 'active' : ''; ?>">Approved (<?php echo $stats['approved']; ?>)</a>
+                    <a href="admin.php?tab=bookings&booking_filter=rejected" class="sub-pill <?php echo $bookingFilter === 'rejected' ? 'active' : ''; ?>">Declined (<?php echo $stats['rejected']; ?>)</a>
+                </div>
+
+                <?php
+                    $filteredList = array_filter($allBookings, fn($b) => $bookingFilter === 'all' || strtolower(trim($b['Status'])) === $bookingFilter);
+                ?>
+                <?php if (!empty($filteredList)): ?>
+                    <?php foreach ($filteredList as $b): ?>
+                        <?php $st = strtolower(trim($b['Status'])); ?>
+                        <article class="booking-card">
+                            <div class="card-top">
+                                <div>
+                                    <h3><?php echo htmlspecialchars($b['RoomTitle'] ?? 'Room #' . $b['RoomID']); ?></h3>
+                                    <div class="card-sub"><?php echo htmlspecialchars(($b['Localarea'] ?? '') . ', ' . ($b['District'] ?? '')); ?> &mdash; Rs. <?php echo number_format($b['Rent'] ?? 0); ?>/mo</div>
+                                </div>
+                                <span class="badge-status badge-<?php echo htmlspecialchars($st); ?>"><?php echo $st === 'rejected' ? 'Declined' : htmlspecialchars(ucfirst($st)); ?></span>
+                            </div>
+
+                            <div class="info-grid">
+                                <div class="info-box"><span class="info-lbl">Applicant</span><span class="info-val"><?php echo htmlspecialchars($b['FullName']); ?></span></div>
+                                <div class="info-box"><span class="info-lbl">Phone</span><span class="info-val"><?php echo htmlspecialchars($b['Phone']); ?></span></div>
+                                <div class="info-box"><span class="info-lbl">Move-in</span><span class="info-val"><?php echo htmlspecialchars($b['MoveInDate']); ?></span></div>
+                                <div class="info-box"><span class="info-lbl">Duration</span><span class="info-val"><?php echo htmlspecialchars($b['Duration'] ?: 'Flexible'); ?></span></div>
+                                <div class="info-box"><span class="info-lbl">Owner</span><span class="info-val"><?php echo htmlspecialchars($b['OwnerName'] ?? 'User'); ?></span></div>
+                                <div class="info-box"><span class="info-lbl">Reference</span><span class="info-val">#BK-<?php echo (int)$b['BookingID']; ?></span></div>
+                            </div>
+                        </article>
+                    <?php endforeach; ?>
+                <?php else: ?>
+                    <div class="no-rooms-notice"><h3>No matching booking requests</h3><p>Try another filter above.</p></div>
+                <?php endif; ?>
             <?php endif; ?>
         </main>
     </div>

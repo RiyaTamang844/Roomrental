@@ -5,6 +5,11 @@ include_once 'authGuard.php';
 $userId = (int)($_SESSION['user_id'] ?? 0);
 $isAdmin = isAdminSession();
 
+if ($isAdmin) {
+    header("Location: admin.php");
+    exit();
+}
+
 $message = "";
 $messageType = "";
 

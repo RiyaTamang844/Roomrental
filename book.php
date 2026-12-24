@@ -10,6 +10,11 @@ if (!isset($_GET['room_id']) || empty($_GET['room_id'])) {
 $room_id = (int)$_GET['room_id'];
 $userId = (int)$_SESSION['user_id'];
 
+if (isAdminSession()) {
+    header("Location: admin.php");
+    exit();
+}
+
 $stmt = mysqli_prepare($conn, "SELECT r.*, u.Full_Name AS owner_name, u.Phone AS owner_phone FROM roomdetails r LEFT JOIN users u ON r.User_ID = u.User_ID WHERE r.RoomID = ?");
 mysqli_stmt_bind_param($stmt, "i", $room_id);
 mysqli_stmt_execute($stmt);
