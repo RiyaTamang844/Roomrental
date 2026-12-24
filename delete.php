@@ -107,7 +107,7 @@ $activePage = 'delete.php';
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Delete Room | RoomMate Finder</title>
+    <title>Delete Room | RoomFinder</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -125,7 +125,7 @@ $activePage = 'delete.php';
         <div class="page-heading">
             <div>
                 <h1>Delete Room Listing</h1>
-                <p>Permanently remove a listing from RoomMate Finder.</p>
+                <p>Permanently remove a listing from RoomFinder.</p>
             </div>
             <a href="update.php" class="back-btn">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

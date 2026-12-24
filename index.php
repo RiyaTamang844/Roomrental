@@ -2,6 +2,11 @@
 include_once 'conn.php';
 include_once 'authGuard.php';
 
+if (isAdminSession()) {
+    header("Location: admin.php");
+    exit();
+}
+
 $openRoomCount = 0;
 $memberCount = 0;
 $cntRes = mysqli_query($conn, "SELECT COUNT(*) AS cnt FROM roomdetails r WHERE LOWER(TRIM(r.Available)) = 'yes' AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.RoomID = r.RoomID AND LOWER(TRIM(b.Status)) = 'approved')");
@@ -53,7 +58,7 @@ $styleVer = @filemtime('style.css') ?: time();
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RoomMate Finder | Thoughtful Spaces for Everyday Living</title>
+    <title>RoomFinder | Thoughtful Spaces for Everyday Living</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

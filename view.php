@@ -85,7 +85,7 @@ $activePage = 'view.php';
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo htmlspecialchars($room['Title']); ?> | RoomMate Finder</title>
+    <title><?php echo htmlspecialchars($room['Title']); ?> | RoomFinder</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -238,7 +238,7 @@ $activePage = 'view.php';
                         </div>
                     <?php elseif ($isOwner): ?>
                         <a href="update.php?room_id=<?php echo $room_id; ?>" class="btn-manage-room">Manage This Listing</a>
-                        <a href="notifications.php" class="btn-primary-contact">View Booking Requests</a>
+                        <a href="mybookings.php?tab=received" class="btn-primary-contact">View Booking Requests</a>
                     <?php elseif (!$isAvailable): ?>
                         <button type="button" class="btn-book-room btn-book-disabled" disabled>Room Not Available</button>
                         <div class="status-note occupied">

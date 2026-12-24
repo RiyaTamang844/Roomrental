@@ -48,7 +48,7 @@ $activePage = 'login.php';
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sign In | RoomMate Finder</title>
+    <title>Sign In | RoomFinder</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -111,13 +111,6 @@ $activePage = 'login.php';
                         </div>
                     </div>
 
-                    <div class="form-options">
-                        <label class="checkbox-label">
-                            <input type="checkbox" name="remember">
-                            <span>Keep me signed in</span>
-                        </label>
-                    </div>
-
                     <button type="submit" name="Login" class="btn-submit">
                         <span>Sign In</span>
                         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -128,7 +121,7 @@ $activePage = 'login.php';
                 </form>
 
                 <div class="auth-footer-text">
-                    New to RoomMate Finder? <a href="signup.php">Create an account</a>
+                    New to RoomFinder? <a href="signup.php">Create an account</a>
                 </div>
             </div>
         </section>

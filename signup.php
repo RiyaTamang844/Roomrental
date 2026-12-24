@@ -53,7 +53,7 @@ $activePage = 'signup.php';
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Join Free | RoomMate Finder</title>
+    <title>Join Free | RoomFinder</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -86,7 +86,7 @@ $activePage = 'signup.php';
                 <div class="auth-header">
                     <div class="eyebrow">Create Account</div>
                     <h2>Get started</h2>
-                    <p>Fill in your details below to join RoomMate Finder.</p>
+                    <p>Fill in your details below to join RoomFinder.</p>
                 </div>
 
                 <?php if (!empty($message)): ?>

@@ -1,1 +1,144 @@
-@import url('addroom.css');
+/* My Listings Page Styles (extends style.css & roomstyle.css & addroom.css) */
+.listings-summary-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 18px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--rule-soft);
+}
+
+.summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13.5px;
+    color: var(--ink-soft);
+}
+
+.summary-row strong {
+    font-family: var(--font-display);
+    font-size: 18px;
+    color: var(--ink);
+}
+
+.summary-filter-links {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.summary-filter-link {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 12px;
+    border-radius: var(--radius-xs);
+    text-decoration: none;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    background: var(--surface-warm);
+    border: 1px solid var(--rule-soft);
+    transition: all 0.18s ease;
+}
+
+.summary-filter-link:hover {
+    border-color: var(--olive);
+    color: var(--olive);
+}
+
+.summary-filter-link.active {
+    background: var(--olive);
+    border-color: var(--olive);
+    color: var(--sun);
+}
+
+.edit-banner-card {
+    margin-bottom: 28px;
+}
+
+.card-pending-badge {
+    position: absolute;
+    left: 12px;
+    bottom: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--amber);
+    color: var(--olive-900);
+    text-decoration: none;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+}
+
+.listing-actions-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--rule-soft);
+}
+
+.listing-edit-btn {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    padding: 0 12px;
+    border-radius: var(--radius-xs);
+    background: var(--olive);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background-color 0.18s ease;
+}
+
+.listing-edit-btn:hover {
+    background: var(--olive-700);
+}
+
+.listing-toggle-btn {
+    height: 36px;
+    padding: 0 11px;
+    border-radius: var(--radius-xs);
+    border: 1.5px solid var(--rule);
+    background: var(--surface-warm);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.18s ease, color 0.18s ease;
+}
+
+.listing-toggle-btn:hover {
+    border-color: var(--olive);
+    color: var(--olive);
+}
+
+.listing-delete-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-xs);
+    border: 1.5px solid var(--danger-border);
+    background: var(--surface);
+    color: var(--danger);
+    text-decoration: none;
+    transition: background-color 0.18s ease;
+}
+
+.listing-delete-btn:hover {
+    background: var(--danger-bg);
+}
+
+.room-card.is-editing {
+    border: 2px solid var(--olive);
+    box-shadow: var(--shadow-card);
+}

@@ -24,7 +24,7 @@ if (!$isAdmin) {
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Access Denied | RoomMate Finder</title>
+        <title>Access Denied | RoomFinder</title>
         <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Fraunces:wght@500;600&display=swap" rel="stylesheet">
         <link rel="stylesheet" href="style.css?v=<?php echo @filemtime('style.css'); ?>">
         <style>
@@ -128,7 +128,7 @@ if ($res = mysqli_query($conn, "SELECT User_ID, Full_Name, Email, User_Type, Reg
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Panel | RoomMate Finder</title>
+    <title>Admin Panel | RoomFinder</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -463,7 +463,7 @@ if ($res = mysqli_query($conn, "SELECT User_ID, Full_Name, Email, User_Type, Reg
                     </svg>
                 </span>
                 <span class="logo-text-wrap">
-                    <span class="logo-room">RoomMate</span><span class="logo-finder">Finder</span>
+                    <span class="logo-room">Room</span><span class="logo-finder">Finder</span>
                 </span>
             </a>
 
@@ -484,7 +484,6 @@ if ($res = mysqli_query($conn, "SELECT User_ID, Full_Name, Email, User_Type, Reg
             </nav>
 
             <div class="sidebar-footer">
-                <a href="index.php" class="side-link"><span>Main Site</span></a>
                 <a href="logout.php" class="side-link" style="color: var(--sun);"><span>Logout (<?php echo htmlspecialchars($_SESSION['user_name'] ?? 'Admin'); ?>)</span></a>
             </div>
         </aside>

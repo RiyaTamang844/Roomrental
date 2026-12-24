@@ -19,11 +19,7 @@ if (isset($_GET['room_id'])) {
 } elseif (isset($_GET['id'])) {
     $roomId = (int)$_GET['id'];
 }
-if (isset($_POST['load_room_id']) && !empty($_POST['search_room_id'])) {
-    $roomId = (int)$_POST['search_room_id'];
-}
 
-// Quick toggle availability for own room
 if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['toggle_room_id'])) {
     $toggleId = (int)$_POST['toggle_room_id'];
     $ownStmt = mysqli_prepare($conn, "SELECT User_ID, Available FROM roomdetails WHERE RoomID = ?");
@@ -183,7 +179,6 @@ if ($roomId > 0) {
     mysqli_stmt_close($stmt);
 }
 
-// Fetch all rooms owned by current user with image & booking counts
 $listSql = "SELECT r.*,
                    (SELECT Imageurl FROM image WHERE RoomID = r.RoomID LIMIT 1) AS Imageurl,
                    (SELECT COUNT(*) FROM bookings b WHERE b.RoomID = r.RoomID AND LOWER(TRIM(b.Status)) = 'pending') AS PendingCount,
@@ -214,6 +209,20 @@ if ($allRes) {
 mysqli_stmt_close($listStmt);
 
 $userHasRooms = !empty($manageableRooms);
+$statusFilter = strtolower(trim($_GET['status'] ?? 'all'));
+if (!in_array($statusFilter, ['all', 'open', 'unavailable', 'pending'], true)) {
+    $statusFilter = 'all';
+}
+
+$filteredRooms = array_filter($manageableRooms, function ($rm) use ($statusFilter) {
+    $isBooked = (int)$rm['ApprovedCount'] > 0;
+    $isOpen = strtolower(trim($rm['Available'])) === 'yes' && !$isBooked;
+    if ($statusFilter === 'open') return $isOpen;
+    if ($statusFilter === 'unavailable') return !$isOpen;
+    if ($statusFilter === 'pending') return (int)$rm['PendingCount'] > 0;
+    return true;
+});
+
 $activePage = 'update.php';
 ?>
 <!DOCTYPE html>
@@ -222,13 +231,15 @@ $activePage = 'update.php';
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Listings | RoomMate Finder</title>
+    <title>My Listings | RoomFinder</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400&family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="style.css?v=<?php echo @filemtime('style.css'); ?>">
+    <link rel="stylesheet" href="roomstyle.css?v=<?php echo @filemtime('roomstyle.css'); ?>">
+    <link rel="stylesheet" href="addroom.css?v=<?php echo @filemtime('addroom.css'); ?>">
     <link rel="stylesheet" href="update.css?v=<?php echo @filemtime('update.css'); ?>">
 </head>
 
@@ -236,267 +247,321 @@ $activePage = 'update.php';
 
     <?php include 'navbar.php'; ?>
 
-    <main class="page">
-        <div class="page-heading">
+    <section class="explore-header">
+        <div class="explore-header-inner">
             <div>
                 <div class="eyebrow">Host Studio</div>
-                <h1>Manage your listings</h1>
-                <p>Monitor your rooms, toggle availability, or update pricing, details, and photos.</p>
+                <h1>My listings</h1>
+                <p>Manage your rooms, toggle availability, or update pricing and photos.</p>
             </div>
             <div class="heading-actions">
                 <a href="addroom.php" class="add-link-btn">Add New Room</a>
                 <?php if ($roomData): ?>
-                    <a href="update.php" class="back-btn">All My Listings</a>
+                    <a href="update.php" class="back-btn">Close Editor</a>
                 <?php endif; ?>
             </div>
         </div>
+    </section>
 
-        <?php if (!empty($message)): ?>
-            <div class="alert-box <?php echo $messageType; ?>">
-                <span><?php echo htmlspecialchars($message); ?></span>
+    <div class="page-container">
+        <aside class="filters-container">
+            <div class="filter-head">
+                <div class="left">
+                    <span>Overview</span>
+                </div>
+                <a href="update.php" class="right">Reset</a>
             </div>
-        <?php endif; ?>
 
-        <?php if ($userHasRooms): ?>
-            <div class="listings-stats">
-                <div class="listing-stat-card">
-                    <div class="listing-stat-lbl">Total Listings</div>
-                    <div class="listing-stat-val"><?php echo $listingStats['total']; ?></div>
-                </div>
-                <div class="listing-stat-card leaf">
-                    <div class="listing-stat-lbl">Open Now</div>
-                    <div class="listing-stat-val"><?php echo $listingStats['open']; ?></div>
-                </div>
-                <div class="listing-stat-card">
-                    <div class="listing-stat-lbl">Booked / Occupied</div>
-                    <div class="listing-stat-val"><?php echo $listingStats['unavailable']; ?></div>
-                </div>
-                <div class="listing-stat-card amber">
-                    <div class="listing-stat-lbl">Pending Requests</div>
-                    <div class="listing-stat-val"><?php echo $listingStats['pending']; ?></div>
+            <div class="listings-summary-list">
+                <div class="summary-row"><span>Total Listings</span><strong><?php echo $listingStats['total']; ?></strong></div>
+                <div class="summary-row"><span>Open Now</span><strong><?php echo $listingStats['open']; ?></strong></div>
+                <div class="summary-row"><span>Booked / Occupied</span><strong><?php echo $listingStats['unavailable']; ?></strong></div>
+                <div class="summary-row"><span>Pending Requests</span><strong><?php echo $listingStats['pending']; ?></strong></div>
+            </div>
+
+            <div class="filter-group" style="border-bottom: none; padding-bottom: 0; margin-bottom: 0;">
+                <label>Filter by Status</label>
+                <div class="summary-filter-links">
+                    <a href="update.php?status=all" class="summary-filter-link <?php echo $statusFilter === 'all' ? 'active' : ''; ?>">
+                        <span>All Listings</span>
+                        <span><?php echo $listingStats['total']; ?></span>
+                    </a>
+                    <a href="update.php?status=open" class="summary-filter-link <?php echo $statusFilter === 'open' ? 'active' : ''; ?>">
+                        <span>Open</span>
+                        <span><?php echo $listingStats['open']; ?></span>
+                    </a>
+                    <a href="update.php?status=unavailable" class="summary-filter-link <?php echo $statusFilter === 'unavailable' ? 'active' : ''; ?>">
+                        <span>Booked / Occupied</span>
+                        <span><?php echo $listingStats['unavailable']; ?></span>
+                    </a>
+                    <a href="update.php?status=pending" class="summary-filter-link <?php echo $statusFilter === 'pending' ? 'active' : ''; ?>">
+                        <span>Has Requests</span>
+                        <span><?php echo $listingStats['pending']; ?></span>
+                    </a>
                 </div>
             </div>
-        <?php endif; ?>
+        </aside>
 
-        <?php if ($roomData): ?>
-            <?php
-                $currentFacilities = array_filter(array_map('trim', explode(',', $roomData['Facilities'] ?? '')));
-            ?>
-            <section class="form-card" style="margin-bottom: 34px;">
-                <div class="form-title">
-                    <div class="title-icon" aria-hidden="true">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-                        </svg>
-                    </div>
-                    <div>
-                        <h2>Editing #<?php echo (int)$roomData['RoomID']; ?> &mdash; <?php echo htmlspecialchars($roomData['Title']); ?></h2>
-                        <p>Modify the listing details below and save your changes.</p>
-                    </div>
+        <div class="roomContainer">
+            <?php if (!empty($message)): ?>
+                <div class="alert-box <?php echo $messageType; ?>">
+                    <span><?php echo htmlspecialchars($message); ?></span>
                 </div>
+            <?php endif; ?>
 
-                <form action="update.php?room_id=<?php echo (int)$roomData['RoomID']; ?>" method="POST" enctype="multipart/form-data">
-                    <input type="hidden" name="RoomID" value="<?php echo (int)$roomData['RoomID']; ?>">
-
-                    <div class="form-section-label">01 &mdash; Basics &amp; Location</div>
-                    <div class="form-group">
-                        <label for="title">Room Title</label>
-                        <input type="text" id="title" name="Title" value="<?php echo htmlspecialchars($roomData['Title']); ?>" required>
+            <?php if ($roomData): ?>
+                <?php
+                    $currentFacilities = array_filter(array_map('trim', explode(',', $roomData['Facilities'] ?? '')));
+                ?>
+                <section class="form-card edit-banner-card">
+                    <div class="form-title">
+                        <div class="title-icon" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h2>Editing #<?php echo (int)$roomData['RoomID']; ?> &mdash; <?php echo htmlspecialchars($roomData['Title']); ?></h2>
+                            <p>Modify the listing details below and save your changes.</p>
+                        </div>
                     </div>
 
-                    <div class="form-row">
+                    <form action="update.php?room_id=<?php echo (int)$roomData['RoomID']; ?>" method="POST" enctype="multipart/form-data">
+                        <input type="hidden" name="RoomID" value="<?php echo (int)$roomData['RoomID']; ?>">
+
+                        <div class="form-section-label">01 &mdash; Basics &amp; Location</div>
                         <div class="form-group">
-                            <label for="localarea">Local Area</label>
-                            <input type="text" id="localarea" name="Localarea" value="<?php echo htmlspecialchars($roomData['Localarea']); ?>" required>
+                            <label for="title">Room Title</label>
+                            <input type="text" id="title" name="Title" value="<?php echo htmlspecialchars($roomData['Title']); ?>" required>
                         </div>
 
-                        <div class="form-group">
-                            <label for="district">District</label>
-                            <select id="district" name="District" required>
-                                <?php
-                                    $districts = ["Kathmandu", "Lalitpur", "Bhaktapur", "Pokhara", "Chitwan", "Dharan", "Butwal", "Biratnagar"];
-                                    foreach ($districts as $d):
-                                ?>
-                                    <option value="<?php echo $d; ?>" <?php echo $roomData['District'] === $d ? 'selected' : ''; ?>>
-                                        <?php echo $d; ?>
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-                    </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="localarea">Local Area</label>
+                                <input type="text" id="localarea" name="Localarea" value="<?php echo htmlspecialchars($roomData['Localarea']); ?>" required>
+                            </div>
 
-                    <div class="form-group">
-                        <label for="landmark">Nearest Landmark</label>
-                        <input type="text" id="landmark" name="Nearestlandmark" value="<?php echo htmlspecialchars($roomData['Nearestlandmark'] ?? ''); ?>">
-                    </div>
-
-                    <div class="form-section-label">02 &mdash; Pricing &amp; Specifications</div>
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label for="rent">Monthly Rent (Rs.)</label>
-                            <input type="number" id="rent" name="Rent" value="<?php echo (int)$roomData['Rent']; ?>" min="0" required>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="roomtype">Room Type</label>
-                            <select id="roomtype" name="RoomType" required>
-                                <?php
-                                    $types = ["Single Room", "Double Room", "Shared Room", "1BHK Flat", "2BHK Flat", "3BHK Flat", "Studio Apartment"];
-                                    foreach ($types as $t):
-                                ?>
-                                    <option value="<?php echo $t; ?>" <?php echo $roomData['RoomType'] === $t ? 'selected' : ''; ?>>
-                                        <?php echo $t; ?>
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label for="size">Size (sq ft)</label>
-                            <input type="number" id="size" name="Size" value="<?php echo (int)$roomData['Size']; ?>" min="0">
-                        </div>
-                        <div class="form-group">
-                            <label for="floor">Floor Level</label>
-                            <input type="number" id="floor" name="Floor" value="<?php echo (int)$roomData['Floor']; ?>" min="0">
-                        </div>
-                    </div>
-
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label for="available">Availability</label>
-                            <select id="available" name="Available">
-                                <option value="yes" <?php echo strtolower($roomData['Available']) === 'yes' ? 'selected' : ''; ?>>Available</option>
-                                <option value="no" <?php echo strtolower($roomData['Available']) === 'no' ? 'selected' : ''; ?>>Not Available / Occupied</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label for="deposit">Security Deposit (Rs.)</label>
-                            <input type="number" id="deposit" name="Securitydeposit" value="<?php echo (int)$roomData['Securitydeposit']; ?>" min="0">
-                        </div>
-                    </div>
-
-                    <div class="form-section-label">03 &mdash; Description, Amenities &amp; Media</div>
-                    <div class="form-group">
-                        <label for="description">Detailed Description</label>
-                        <textarea id="description" name="Description" rows="4"><?php echo htmlspecialchars($roomData['Description']); ?></textarea>
-                    </div>
-
-                    <div class="form-group">
-                        <label>Facilities</label>
-                        <div class="facility-box">
-                            <?php
-                                $facList = ["WiFi", "24/7 Water", "Electricity", "Parking", "Kitchen", "Attached Bathroom"];
-                                foreach ($facList as $fac):
-                                    $checked = in_array($fac, $currentFacilities, true) ? 'checked' : '';
-                            ?>
-                                <label class="check">
-                                    <input type="checkbox" name="Facilities[]" value="<?php echo $fac; ?>" <?php echo $checked; ?>>
-                                    <span><?php echo $fac; ?></span>
-                                </label>
-                            <?php endforeach; ?>
-                        </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label>Room Image</label>
-                        <?php if (!empty($currentImage)): ?>
-                            <img src="<?php echo htmlspecialchars($currentImage); ?>" alt="Current room image" class="current-preview-img" />
-                        <?php endif; ?>
-                        <div class="upload-area">
-                            <input type="file" id="image" name="Image" accept="image/png,image/jpeg,image/webp">
-                            <p class="upload-hint">Or enter image URL:</p>
-                            <input type="url" name="Imageurl" placeholder="https://example.com/new-image.jpg" value="<?php echo htmlspecialchars($currentImage); ?>">
-                        </div>
-                    </div>
-
-                    <div class="form-buttons">
-                        <a href="update.php" class="cancel-btn">Close Editor</a>
-                        <button type="submit" name="submit_update_room" class="update-btn">Save Changes</button>
-                    </div>
-                </form>
-            </section>
-        <?php endif; ?>
-
-        <?php if ($userHasRooms): ?>
-            <div class="my-listings-grid">
-                <?php foreach ($manageableRooms as $rm): ?>
-                    <?php
-                        $rmId = (int)$rm['RoomID'];
-                        $isBooked = (int)$rm['ApprovedCount'] > 0;
-                        $isOpen = strtolower(trim($rm['Available'])) === 'yes' && !$isBooked;
-                        $imgSrc = !empty($rm['Imageurl'])
-                            ? htmlspecialchars($rm['Imageurl'])
-                            : 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80';
-                    ?>
-                    <article class="my-listing-card <?php echo $roomId === $rmId ? 'is-editing' : ''; ?>">
-                        <div class="my-listing-media">
-                            <img src="<?php echo $imgSrc; ?>" alt="<?php echo htmlspecialchars($rm['Title']); ?>" />
-                            <div class="card-badges">
-                                <span class="badge <?php echo $isOpen ? 'badge-avail' : 'badge-occupied'; ?>">
-                                    <?php echo $isBooked ? 'Booked' : ($isOpen ? 'Open' : 'Occupied'); ?>
-                                </span>
-                                <span class="badge badge-type"><?php echo htmlspecialchars($rm['RoomType']); ?></span>
+                            <div class="form-group">
+                                <label for="district">District</label>
+                                <select id="district" name="District" required>
+                                    <?php
+                                        $districts = ["Kathmandu", "Lalitpur", "Bhaktapur", "Pokhara", "Chitwan", "Dharan", "Butwal", "Biratnagar"];
+                                        foreach ($districts as $d):
+                                    ?>
+                                        <option value="<?php echo $d; ?>" <?php echo $roomData['District'] === $d ? 'selected' : ''; ?>>
+                                            <?php echo $d; ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
                             </div>
                         </div>
 
-                        <div class="my-listing-body">
-                            <div class="my-listing-top">
-                                <span class="my-listing-id">Listing #<?php echo $rmId; ?></span>
+                        <div class="form-group">
+                            <label for="landmark">Nearest Landmark</label>
+                            <input type="text" id="landmark" name="Nearestlandmark" value="<?php echo htmlspecialchars($roomData['Nearestlandmark'] ?? ''); ?>">
+                        </div>
+
+                        <div class="form-section-label">02 &mdash; Pricing &amp; Specifications</div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="rent">Monthly Rent (Rs.)</label>
+                                <input type="number" id="rent" name="Rent" value="<?php echo (int)$roomData['Rent']; ?>" min="0" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="roomtype">Room Type</label>
+                                <select id="roomtype" name="RoomType" required>
+                                    <?php
+                                        $types = ["Single Room", "Double Room", "Shared Room", "1BHK Flat", "2BHK Flat", "3BHK Flat", "Studio Apartment"];
+                                        foreach ($types as $t):
+                                    ?>
+                                        <option value="<?php echo $t; ?>" <?php echo $roomData['RoomType'] === $t ? 'selected' : ''; ?>>
+                                            <?php echo $t; ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="size">Size (sq ft)</label>
+                                <input type="number" id="size" name="Size" value="<?php echo (int)$roomData['Size']; ?>" min="0">
+                            </div>
+                            <div class="form-group">
+                                <label for="floor">Floor Level</label>
+                                <input type="number" id="floor" name="Floor" value="<?php echo (int)$roomData['Floor']; ?>" min="0">
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="available">Availability</label>
+                                <select id="available" name="Available">
+                                    <option value="yes" <?php echo strtolower($roomData['Available']) === 'yes' ? 'selected' : ''; ?>>Available</option>
+                                    <option value="no" <?php echo strtolower($roomData['Available']) === 'no' ? 'selected' : ''; ?>>Not Available / Occupied</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="deposit">Security Deposit (Rs.)</label>
+                                <input type="number" id="deposit" name="Securitydeposit" value="<?php echo (int)$roomData['Securitydeposit']; ?>" min="0">
+                            </div>
+                        </div>
+
+                        <div class="form-section-label">03 &mdash; Description, Amenities &amp; Media</div>
+                        <div class="form-group">
+                            <label for="description">Detailed Description</label>
+                            <textarea id="description" name="Description" rows="4"><?php echo htmlspecialchars($roomData['Description']); ?></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Facilities</label>
+                            <div class="facility-box">
+                                <?php
+                                    $facList = ["WiFi", "24/7 Water", "Electricity", "Parking", "Kitchen", "Attached Bathroom"];
+                                    foreach ($facList as $fac):
+                                        $checked = in_array($fac, $currentFacilities, true) ? 'checked' : '';
+                                ?>
+                                    <label class="check">
+                                        <input type="checkbox" name="Facilities[]" value="<?php echo $fac; ?>" <?php echo $checked; ?>>
+                                        <span><?php echo $fac; ?></span>
+                                    </label>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Room Image</label>
+                            <?php if (!empty($currentImage)): ?>
+                                <img src="<?php echo htmlspecialchars($currentImage); ?>" alt="Current room image" class="current-preview-img" />
+                            <?php endif; ?>
+                            <div class="upload-area">
+                                <input type="file" id="image" name="Image" accept="image/png,image/jpeg,image/webp">
+                                <p class="upload-hint">Or enter image URL:</p>
+                                <input type="url" name="Imageurl" placeholder="https://example.com/new-image.jpg" value="<?php echo htmlspecialchars($currentImage); ?>">
+                            </div>
+                        </div>
+
+                        <div class="form-buttons">
+                            <a href="update.php" class="cancel-btn">Cancel</a>
+                            <button type="submit" name="submit_update_room" class="update-btn">Save Changes</button>
+                        </div>
+                    </form>
+                </section>
+            <?php endif; ?>
+
+            <?php if (!$userHasRooms): ?>
+                <div class="no-results">
+                    <div class="no-results-icon" aria-hidden="true">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 10.5L12 3l9 7.5"></path>
+                            <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path>
+                        </svg>
+                    </div>
+                    <h3>No rooms listed yet</h3>
+                    <p>If you have a spare room to rent out, add it here. Looking for a place instead? Explore open rooms anytime.</p>
+                    <a href="addroom.php" class="empty-reset-link">Add Your First Room</a>
+                </div>
+            <?php elseif (empty($filteredRooms)): ?>
+                <div class="no-results">
+                    <h3>No listings in this category</h3>
+                    <p>Try another status filter on the left or view all of your listings.</p>
+                    <a href="update.php" class="empty-reset-link">Show All Listings</a>
+                </div>
+            <?php else: ?>
+                <div class="cards-grid">
+                    <?php foreach ($filteredRooms as $rm): ?>
+                        <?php
+                            $rmId = (int)$rm['RoomID'];
+                            $isBooked = (int)$rm['ApprovedCount'] > 0;
+                            $isOpen = strtolower(trim($rm['Available'])) === 'yes' && !$isBooked;
+                            $imgSrc = !empty($rm['Imageurl'])
+                                ? htmlspecialchars($rm['Imageurl'])
+                                : 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80';
+                        ?>
+                        <article class="room-card <?php echo $roomId === $rmId ? 'is-editing' : ''; ?>">
+                            <div class="room-card-media">
+                                <img src="<?php echo $imgSrc; ?>" alt="<?php echo htmlspecialchars($rm['Title']); ?>" class="room-card-img" />
+                                <div class="card-badges">
+                                    <span class="badge <?php echo $isOpen ? 'badge-avail' : 'badge-occupied'; ?>">
+                                        <?php echo $isBooked ? 'Booked' : ($isOpen ? 'Open' : 'Occupied'); ?>
+                                    </span>
+                                    <span class="badge badge-type"><?php echo htmlspecialchars($rm['RoomType']); ?></span>
+                                </div>
                                 <?php if ((int)$rm['PendingCount'] > 0): ?>
-                                    <a href="mybookings.php?tab=received" class="my-listing-pending">
+                                    <a href="mybookings.php?tab=received" class="card-pending-badge">
                                         <?php echo (int)$rm['PendingCount']; ?> pending <?php echo (int)$rm['PendingCount'] === 1 ? 'request' : 'requests'; ?>
                                     </a>
                                 <?php endif; ?>
                             </div>
-                            <h3><?php echo htmlspecialchars($rm['Title']); ?></h3>
-                            <p class="my-listing-loc"><?php echo htmlspecialchars($rm['Localarea'] . ', ' . $rm['District']); ?></p>
-                            <div class="my-listing-price">
-                                Rs. <?php echo number_format($rm['Rent']); ?> <span>/ month</span>
+
+                            <div class="room-content">
+                                <div class="card-meta-line">
+                                    <span><?php echo htmlspecialchars($rm['District']); ?></span>
+                                    <span><?php echo (int)$rm['Size']; ?> sq ft</span>
+                                </div>
+
+                                <h3><?php echo htmlspecialchars($rm['Title']); ?></h3>
+
+                                <p class="location">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                                        <circle cx="12" cy="10" r="3"></circle>
+                                    </svg>
+                                    <span><?php echo htmlspecialchars($rm['Localarea'] . ', ' . $rm['District']); ?></span>
+                                </p>
+
+                                <div class="facilities-pills">
+                                    <?php
+                                        $feat = array_filter(array_map('trim', explode(',', $rm['Facilities'])));
+                                        $shown = 0;
+                                        foreach ($feat as $f):
+                                            if ($shown >= 3) break;
+                                    ?>
+                                        <span class="facility-pill"><?php echo htmlspecialchars($f); ?></span>
+                                    <?php
+                                            $shown++;
+                                        endforeach;
+                                    ?>
+                                </div>
+
+                                <div class="card-bottom">
+                                    <div class="price-tag">
+                                        <strong>Rs. <?php echo number_format($rm['Rent']); ?></strong>
+                                        <span>/ mo</span>
+                                    </div>
+                                    <a href="view.php?room_id=<?php echo $rmId; ?>" class="listing-detail-link">
+                                        <span>View</span>
+                                    </a>
+                                </div>
+
+                                <div class="listing-actions-bar">
+                                    <a href="update.php?room_id=<?php echo $rmId; ?>" class="listing-edit-btn">
+                                        <?php echo $roomId === $rmId ? 'Editing' : 'Edit'; ?>
+                                    </a>
+                                    <?php if (!$isBooked): ?>
+                                        <form method="POST" action="update.php" style="margin:0;">
+                                            <input type="hidden" name="toggle_room_id" value="<?php echo $rmId; ?>">
+                                            <button type="submit" class="listing-toggle-btn">
+                                                <?php echo $isOpen ? 'Set Occupied' : 'Set Open'; ?>
+                                            </button>
+                                        </form>
+                                    <?php endif; ?>
+                                    <a href="delete.php?room_id=<?php echo $rmId; ?>" class="listing-delete-btn" title="Delete listing" aria-label="Delete listing">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <polyline points="3 6 5 6 21 6"></polyline>
+                                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                        </svg>
+                                    </a>
+                                </div>
                             </div>
-
-                            <div class="my-listing-actions">
-                                <a href="update.php?room_id=<?php echo $rmId; ?>" class="listing-action-edit">
-                                    <?php echo $roomId === $rmId ? 'Editing...' : 'Edit'; ?>
-                                </a>
-
-                                <?php if (!$isBooked): ?>
-                                    <form method="POST" action="update.php" style="margin:0;">
-                                        <input type="hidden" name="toggle_room_id" value="<?php echo $rmId; ?>">
-                                        <button type="submit" class="listing-action-toggle">
-                                            <?php echo $isOpen ? 'Mark Occupied' : 'Mark Open'; ?>
-                                        </button>
-                                    </form>
-                                <?php endif; ?>
-
-                                <a href="view.php?room_id=<?php echo $rmId; ?>" class="listing-action-view">View</a>
-                                <a href="delete.php?room_id=<?php echo $rmId; ?>" class="listing-action-del">Delete</a>
-                            </div>
-                        </div>
-                    </article>
-                <?php endforeach; ?>
-            </div>
-        <?php else: ?>
-            <section class="room-select empty-state">
-                <div class="select-icon" style="width: 56px; height: 56px; margin-bottom: 12px;" aria-hidden="true">
-                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M3 10.5L12 3l9 7.5"></path>
-                        <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path>
-                    </svg>
+                        </article>
+                    <?php endforeach; ?>
                 </div>
-                <h3 style="font-size: 22px; margin-bottom: 8px;">No rooms listed yet</h3>
-                <p style="color: var(--ink-muted); max-width: 440px; margin-bottom: 20px;">
-                    If you have a spare room to rent out, add it here. Looking for a place instead? Explore available rooms anytime.
-                </p>
-                <div class="heading-actions">
-                    <a href="addroom.php" class="add-link-btn">Add Your First Room</a>
-                    <a href="room.php" class="cancel-btn">Browse Rooms</a>
-                </div>
-            </section>
-        <?php endif; ?>
-    </main>
+            <?php endif; ?>
+        </div>
+    </div>
 
     <?php include 'footer.php'; ?>
 

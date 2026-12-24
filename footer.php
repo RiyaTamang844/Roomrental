@@ -7,7 +7,7 @@ $footerLoggedIn = isset($_SESSION['isLogged_in']) && $_SESSION['isLogged_in'] ==
 <footer class="site-footer">
     <div class="site-footer-grid">
         <div class="footer-brand">
-            <a href="index.php" class="logo">
+            <a href="<?php echo $footerIsAdmin ? 'admin.php' : 'index.php'; ?>" class="logo">
                 <span class="logo-mark" aria-hidden="true">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M3 11L12 3l9 8"></path>
@@ -16,7 +16,7 @@ $footerLoggedIn = isset($_SESSION['isLogged_in']) && $_SESSION['isLogged_in'] ==
                     </svg>
                 </span>
                 <span class="logo-text-wrap">
-                    <span class="logo-room">RoomMate</span><span class="logo-finder">Finder</span>
+                    <span class="logo-room">Room</span><span class="logo-finder">Finder</span>
                 </span>
             </a>
             <p class="footer-brand-desc">A simpler, warmer way to list spare rooms and find verified living spaces across Nepal. One account lets you do both.</p>
@@ -32,9 +32,8 @@ $footerLoggedIn = isset($_SESSION['isLogged_in']) && $_SESSION['isLogged_in'] ==
                 </ul>
             </div>
             <div class="footer-col">
-                <h4>Site</h4>
+                <h4>Session</h4>
                 <ul>
-                    <li><a href="index.php">Homepage</a></li>
                     <li><a href="logout.php">Logout</a></li>
                 </ul>
             </div>
@@ -56,7 +55,6 @@ $footerLoggedIn = isset($_SESSION['isLogged_in']) && $_SESSION['isLogged_in'] ==
                     <li><a href="addroom.php">List a Room</a></li>
                     <li><a href="update.php">My Listings</a></li>
                     <li><a href="mybookings.php">Bookings</a></li>
-                    <li><a href="notifications.php">Notifications</a></li>
                 </ul>
             </div>
 
@@ -77,7 +75,7 @@ $footerLoggedIn = isset($_SESSION['isLogged_in']) && $_SESSION['isLogged_in'] ==
     </div>
 
     <div class="footer-bottom-bar">
-        <span>&copy; <?php echo date('Y'); ?> RoomMate Finder.</span>
+        <span>&copy; <?php echo date('Y'); ?> RoomFinder.</span>
         <span>Direct owner approvals &amp; live availability.</span>
     </div>
 </footer>
