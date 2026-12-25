@@ -165,6 +165,42 @@ $activePage = 'view.php';
                 </div>
 
                 <div class="section-block">
+                    <div class="map-head-row">
+                        <h3>Location on map</h3>
+                        <?php if (isset($room['Latitude'], $room['Longitude']) && is_numeric($room['Latitude']) && is_numeric($room['Longitude'])): ?>
+                            <?php
+                                $latVal = (float)$room['Latitude'];
+                                $lngVal = (float)$room['Longitude'];
+                                $googleMapsLink = 'https://www.google.com/maps?q=' . rawurlencode($latVal . ',' . $lngVal);
+                                $googleEmbedSrc = 'https://maps.google.com/maps?q=' . rawurlencode($latVal . ',' . $lngVal) . '&z=15&output=embed';
+                            ?>
+                            <a href="<?php echo htmlspecialchars($googleMapsLink); ?>" target="_blank" rel="noopener noreferrer" class="map-external-link">
+                                <span>Open in Google Maps</span>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                                    <polyline points="15 3 21 3 21 9"></polyline>
+                                    <line x1="10" y1="14" x2="21" y2="3"></line>
+                                </svg>
+                            </a>
+                        <?php endif; ?>
+                    </div>
+                    <?php if (isset($latVal, $lngVal)): ?>
+                        <div class="map-frame-wrap">
+                            <iframe
+                                src="<?php echo htmlspecialchars($googleEmbedSrc); ?>"
+                                title="Google Map showing room location"
+                                loading="lazy"
+                                referrerpolicy="no-referrer-when-downgrade"
+                                allowfullscreen>
+                            </iframe>
+                        </div>
+                        <p class="map-coords-note">Coordinates: <?php echo htmlspecialchars($latVal . ', ' . $lngVal); ?></p>
+                    <?php else: ?>
+                        <p class="description-text" style="color: var(--ink-muted);">Exact map coordinates were not provided for this listing.</p>
+                    <?php endif; ?>
+                </div>
+
+                <div class="section-block">
                     <h3>Listed by</h3>
                     <div class="host-card">
                         <div class="landlord-avatar">
@@ -232,9 +268,14 @@ $activePage = 'view.php';
                     </div>
 
                     <?php if ($isAdmin): ?>
+                        <form method="POST" action="admin.php?tab=rooms" onsubmit="return confirm('Remove this suspicious listing permanently?');" style="margin:0 0 10px 0;">
+                            <input type="hidden" name="remove_suspicious_room" value="1">
+                            <input type="hidden" name="room_id" value="<?php echo $room_id; ?>">
+                            <button type="submit" class="btn-book-room" style="background: var(--danger); margin-bottom: 0;">Remove Suspicious Listing</button>
+                        </form>
                         <a href="admin.php?tab=rooms" class="btn-primary-contact">Back to Admin Panel</a>
                         <div class="status-note pending">
-                            Administrator view only. Admins cannot book or modify room listings.
+                            Administrator review mode. You can inspect this listing or remove it if suspicious.
                         </div>
                     <?php elseif ($isOwner): ?>
                         <a href="update.php?room_id=<?php echo $room_id; ?>" class="btn-manage-room">Manage This Listing</a>

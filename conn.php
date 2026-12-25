@@ -188,8 +188,8 @@ if (!function_exists('processBookingDecision')) {
                 mysqli_stmt_execute($updRoom);
                 mysqli_stmt_close($updRoom);
 
-                // Find other pending bookings for this room and auto-reject them
-                $otherStmt = mysqli_prepare($conn, "SELECT BookingID, User_ID FROM bookings WHERE RoomID = ? AND BookingID <> ? AND LOWER(TRIM(Status)) = 'pending'");
+                // Find all other pending/open bookings for this room and auto-reject them
+                $otherStmt = mysqli_prepare($conn, "SELECT BookingID, User_ID FROM bookings WHERE RoomID = ? AND BookingID <> ? AND LOWER(TRIM(COALESCE(Status, ''))) NOT IN ('approved', 'rejected')");
                 mysqli_stmt_bind_param($otherStmt, "ii", $roomId, $bookingId);
                 mysqli_stmt_execute($otherStmt);
                 $otherRes = mysqli_stmt_get_result($otherStmt);
@@ -201,8 +201,9 @@ if (!function_exists('processBookingDecision')) {
                 }
                 mysqli_stmt_close($otherStmt);
 
-                if (!empty($otherPending)) {
-                    $rejOthers = mysqli_prepare($conn, "UPDATE bookings SET Status = 'Rejected' WHERE RoomID = ? AND BookingID <> ? AND LOWER(TRIM(Status)) = 'pending'");
+                $rejectedCount = count($otherPending);
+                if ($rejectedCount > 0) {
+                    $rejOthers = mysqli_prepare($conn, "UPDATE bookings SET Status = 'Rejected' WHERE RoomID = ? AND BookingID <> ? AND LOWER(TRIM(COALESCE(Status, ''))) NOT IN ('approved', 'rejected')");
                     mysqli_stmt_bind_param($rejOthers, "ii", $roomId, $bookingId);
                     mysqli_stmt_execute($rejOthers);
                     mysqli_stmt_close($rejOthers);
@@ -212,7 +213,7 @@ if (!function_exists('processBookingDecision')) {
                             $conn,
                             (int)$op['User_ID'],
                             'Room No Longer Available',
-                            "Your booking request for \"$roomTitle\" was declined because the room has been booked by another user.",
+                            "Your booking request for \"$roomTitle\" was automatically rejected because another request was accepted.",
                             'booking_rejected',
                             (int)$op['BookingID'],
                             $roomId
@@ -281,9 +282,12 @@ if (!function_exists('processBookingDecision')) {
 
             mysqli_commit($conn);
 
+            $rejectedSuffix = ($decision === 'Approved' && isset($rejectedCount) && $rejectedCount > 0)
+                ? " $rejectedCount other pending request(s) for this room were automatically rejected."
+                : "";
             $msg = match ($decision) {
-                'Approved' => "Booking #$bookingId approved. \"$roomTitle\" has been removed from public listings and the applicant has been notified.",
-                'Rejected' => "Booking #$bookingId declined and the applicant has been notified.",
+                'Approved' => "Booking #$bookingId approved. \"$roomTitle\" has been removed from public listings." . $rejectedSuffix,
+                'Rejected' => "Booking #$bookingId declined.",
                 default => "Booking #$bookingId status reset to Pending."
             };
             return ['ok' => true, 'message' => $msg];

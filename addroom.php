@@ -28,6 +28,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['submit_add_room'])) {
     if ($availableFrom === '') {
         $availableFrom = 'Immediate';
     }
+    $latRaw = trim($_POST['Latitude'] ?? '');
+    $lngRaw = trim($_POST['Longitude'] ?? '');
+    $latitude = ($latRaw !== '' && is_numeric($latRaw)) ? (float)$latRaw : null;
+    $longitude = ($lngRaw !== '' && is_numeric($lngRaw)) ? (float)$lngRaw : null;
 
     $facilities = [];
     if (isset($_POST['Facilities']) && is_array($_POST['Facilities'])) {
@@ -43,14 +47,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['submit_add_room'])) {
 
     $stmt = mysqli_prepare(
         $conn,
-        "INSERT INTO roomdetails (User_ID, Title, Description, Facilities, Rent, RoomType, Size, Floor, Securitydeposit, Availablefrom, Available, District, Localarea, Nearestlandmark)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        "INSERT INTO roomdetails (User_ID, Title, Description, Facilities, Rent, RoomType, Size, Floor, Securitydeposit, Availablefrom, Available, Latitude, Longitude, District, Localarea, Nearestlandmark)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
     );
 
     if ($stmt) {
         mysqli_stmt_bind_param(
             $stmt,
-            "isssisiiisssss",
+            "isssisiiissddsss",
             $userId,
             $title,
             $description,
@@ -62,6 +66,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['submit_add_room'])) {
             $securityDeposit,
             $availableFrom,
             $available,
+            $latitude,
+            $longitude,
             $district,
             $localarea,
             $nearestLandmark
@@ -206,6 +212,18 @@ $activePage = 'addroom.php';
                     <div class="form-group">
                         <label for="availablefrom">Available From</label>
                         <input type="text" id="availablefrom" name="Availablefrom" placeholder="e.g. Immediate or 2026-09-01" value="Immediate">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="latitude">Latitude (Optional)</label>
+                        <input type="number" id="latitude" name="Latitude" step="any" min="-90" max="90" placeholder="e.g. 27.7172">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="longitude">Longitude (Optional)</label>
+                        <input type="number" id="longitude" name="Longitude" step="any" min="-180" max="180" placeholder="e.g. 85.3240">
                     </div>
                 </div>
 

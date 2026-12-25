@@ -95,6 +95,59 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['toggle_user_status'])
     mysqli_stmt_close($stmt);
 }
 
+// Admin can review and remove suspicious listings
+if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['remove_suspicious_room'])) {
+    $removeRoomId = (int)($_POST['room_id'] ?? 0);
+    if ($removeRoomId > 0) {
+        $infoStmt = mysqli_prepare($conn, "SELECT User_ID, Title FROM roomdetails WHERE RoomID = ?");
+        mysqli_stmt_bind_param($infoStmt, "i", $removeRoomId);
+        mysqli_stmt_execute($infoStmt);
+        $infoRes = mysqli_stmt_get_result($infoStmt);
+        $rmInfo = $infoRes ? mysqli_fetch_assoc($infoRes) : null;
+        mysqli_stmt_close($infoStmt);
+
+        if ($rmInfo) {
+            mysqli_begin_transaction($conn);
+            try {
+                foreach ([
+                    "DELETE FROM image WHERE RoomID = ?",
+                    "DELETE FROM notifications WHERE RoomID = ?",
+                    "DELETE FROM bookings WHERE RoomID = ?",
+                    "DELETE FROM roomdetails WHERE RoomID = ?"
+                ] as $q) {
+                    $delStmt = mysqli_prepare($conn, $q);
+                    mysqli_stmt_bind_param($delStmt, "i", $removeRoomId);
+                    mysqli_stmt_execute($delStmt);
+                    mysqli_stmt_close($delStmt);
+                }
+
+                $ownerId = (int)($rmInfo['User_ID'] ?? 0);
+                $rmTitle = $rmInfo['Title'] ?? ('Listing #' . $removeRoomId);
+                if ($ownerId > 0) {
+                    createNotification(
+                        $conn,
+                        $ownerId,
+                        'Listing Removed by Admin',
+                        "Your listing \"$rmTitle\" was removed after administrative review.",
+                        'info'
+                    );
+                }
+
+                mysqli_commit($conn);
+                $flashMessage = "Suspicious listing #$removeRoomId (\"$rmTitle\") has been removed.";
+                $flashType = "success";
+            } catch (Throwable $e) {
+                mysqli_rollback($conn);
+                $flashMessage = "Failed to remove listing #$removeRoomId.";
+                $flashType = "error";
+            }
+        } else {
+            $flashMessage = "Listing #$removeRoomId not found.";
+            $flashType = "error";
+        }
+    }
+}
+
 $tab = $_GET['tab'] ?? 'users';
 if (!in_array($tab, ['users', 'rooms', 'bookings'], true)) $tab = 'users';
 $bookingFilter = strtolower($_GET['booking_filter'] ?? 'all');
@@ -505,9 +558,13 @@ if ($res = mysqli_query($conn, "SELECT User_ID, Full_Name, Email, User_Type, Reg
                 </div>
                 <span class="workspace-note">
                     <?php
-                        echo $tab === 'users'
-                            ? 'Manage user roles and account status.'
-                            : 'Read-only overview of platform activity.';
+                        if ($tab === 'users') {
+                            echo 'Manage user roles and account status.';
+                        } elseif ($tab === 'rooms') {
+                            echo 'Review available listings and remove suspicious ones.';
+                        } else {
+                            echo 'Read-only overview of platform bookings.';
+                        }
                     ?>
                 </span>
             </div>
@@ -567,7 +624,7 @@ if ($res = mysqli_query($conn, "SELECT User_ID, Full_Name, Email, User_Type, Reg
                 <div class="table-wrap">
                     <table>
                         <thead>
-                            <tr><th>ID</th><th>Title</th><th>Location</th><th>Rent</th><th>Type</th><th>Owner</th><th>View</th></tr>
+                            <tr><th>ID</th><th>Title</th><th>Location</th><th>Rent</th><th>Type</th><th>Owner</th><th>Actions</th></tr>
                         </thead>
                         <tbody>
                             <?php if (empty($availableRooms)): ?>
@@ -581,7 +638,16 @@ if ($res = mysqli_query($conn, "SELECT User_ID, Full_Name, Email, User_Type, Reg
                                         <td><strong>Rs. <?php echo number_format($rm['Rent']); ?></strong></td>
                                         <td><?php echo htmlspecialchars($rm['RoomType']); ?></td>
                                         <td><?php echo htmlspecialchars($rm['OwnerName'] ?? 'User'); ?></td>
-                                        <td><a href="view.php?room_id=<?php echo (int)$rm['RoomID']; ?>&amp;admin=true" class="tbl-view-link">View</a></td>
+                                        <td>
+                                            <div style="display:flex; gap:6px; align-items:center;">
+                                                <a href="view.php?room_id=<?php echo (int)$rm['RoomID']; ?>&amp;admin=true" class="tbl-view-link">Review</a>
+                                                <form method="POST" action="admin.php?tab=rooms" onsubmit="return confirm('Remove this suspicious listing permanently?');" style="margin:0;">
+                                                    <input type="hidden" name="remove_suspicious_room" value="1">
+                                                    <input type="hidden" name="room_id" value="<?php echo (int)$rm['RoomID']; ?>">
+                                                    <button type="submit" class="tbl-del">Remove</button>
+                                                </form>
+                                            </div>
+                                        </td>
                                     </tr>
                                 <?php endforeach; ?>
                             <?php endif; ?>

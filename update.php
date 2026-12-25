@@ -75,6 +75,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['submit_update_room'])
         $securityDeposit = isset($_POST['Securitydeposit']) && $_POST['Securitydeposit'] !== ''
             ? (int)$_POST['Securitydeposit']
             : ($rent * 2);
+        $latRaw = trim($_POST['Latitude'] ?? '');
+        $lngRaw = trim($_POST['Longitude'] ?? '');
+        $latitude = ($latRaw !== '' && is_numeric($latRaw)) ? (float)$latRaw : null;
+        $longitude = ($lngRaw !== '' && is_numeric($lngRaw)) ? (float)$lngRaw : null;
 
         $facilities = [];
         if (isset($_POST['Facilities']) && is_array($_POST['Facilities'])) {
@@ -90,12 +94,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['submit_update_room'])
         $updStmt = mysqli_prepare(
             $conn,
             "UPDATE roomdetails
-             SET Title = ?, Localarea = ?, District = ?, Nearestlandmark = ?, Rent = ?, RoomType = ?, Available = ?, Description = ?, Size = ?, Floor = ?, Securitydeposit = ?, Facilities = ?
+             SET Title = ?, Localarea = ?, District = ?, Nearestlandmark = ?, Rent = ?, RoomType = ?, Available = ?, Description = ?, Size = ?, Floor = ?, Securitydeposit = ?, Facilities = ?, Latitude = ?, Longitude = ?
              WHERE RoomID = ? AND User_ID = ?"
         );
         mysqli_stmt_bind_param(
             $updStmt,
-            "ssssisssiiisii",
+            "ssssisssiiisddii",
             $title,
             $localarea,
             $district,
@@ -108,6 +112,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['submit_update_room'])
             $floor,
             $securityDeposit,
             $facilitiesStr,
+            $latitude,
+            $longitude,
             $roomId,
             $userId
         );
@@ -360,6 +366,17 @@ $activePage = 'update.php';
                         <div class="form-group">
                             <label for="landmark">Nearest Landmark</label>
                             <input type="text" id="landmark" name="Nearestlandmark" value="<?php echo htmlspecialchars($roomData['Nearestlandmark'] ?? ''); ?>">
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="latitude">Latitude</label>
+                                <input type="number" id="latitude" name="Latitude" step="any" min="-90" max="90" placeholder="e.g. 27.7172" value="<?php echo htmlspecialchars((string)($roomData['Latitude'] ?? '')); ?>">
+                            </div>
+                            <div class="form-group">
+                                <label for="longitude">Longitude</label>
+                                <input type="number" id="longitude" name="Longitude" step="any" min="-180" max="180" placeholder="e.g. 85.3240" value="<?php echo htmlspecialchars((string)($roomData['Longitude'] ?? '')); ?>">
+                            </div>
                         </div>
 
                         <div class="form-section-label">02 &mdash; Pricing &amp; Specifications</div>
